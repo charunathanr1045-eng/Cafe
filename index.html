@@ -443,7 +443,7 @@
             <section class="panel settings-card"><h2>Café information</h2><p>Update your café identity and contact information anytime.</p><div class="photo-row"><div class="avatar" id="cafeLogo" style="border-radius:12px">☕</div><div><label class="upload-label" for="cafePhoto">Change café logo</label><input id="cafePhoto" type="file" accept="image/*"><div class="map-caption">Square image recommended</div></div></div><form id="cafeForm"><div class="form-grid"><div class="field full"><label for="cafeName">Café name</label><input id="cafeName" required></div><div class="field"><label for="cafePhone">Café mobile number</label><input id="cafePhone" type="tel"></div><div class="field"><label for="cafeEmail">Café email</label><input id="cafeEmail" type="email"></div><div class="field"><label for="cafeOpenHour">Opens at</label><div class="time-fields"><select id="cafeOpenHour" aria-label="Opening hour"></select><span>:</span><select id="cafeOpenMinute" aria-label="Opening minute"></select><select id="cafeOpenPeriod" aria-label="Opening AM or PM"><option>AM</option><option>PM</option></select></div></div><div class="field"><label for="cafeCloseHour">Closes at</label><div class="time-fields"><select id="cafeCloseHour" aria-label="Closing hour"></select><span>:</span><select id="cafeCloseMinute" aria-label="Closing minute"></select><select id="cafeClosePeriod" aria-label="Closing AM or PM"><option>AM</option><option>PM</option></select></div></div><div class="field full"><label for="taxAddress">Tax address</label><textarea id="taxAddress"></textarea></div><div class="field full"><label>Live location</label><div class="map-wrap"><div class="map-placeholder" id="locationMap" aria-label="Interactive map; click to select café location"></div><button class="map-ctrl" type="button" id="locateBtn">◎ Use my location</button></div><div class="map-caption" id="locationCaption">Click the map or use your device location to set the café’s position.</div></div></div><div class="form-actions"><button class="btn primary">Save café details</button></div></form></section>
             <section class="panel settings-card"><h2>Café branches</h2><p>Manage locations and whether each branch is currently active.</p><div class="field"><label for="branchName">Add a branch</label><div style="display:flex;gap:8px"><input id="branchName" placeholder="e.g. Riverside" style="flex:1"><button class="btn primary" id="addBranchBtn">Add</button></div></div><div class="branch-list" id="branchList"></div></section>
             <section class="panel settings-card"><h2>Workspace preferences</h2><p>Make Daybreak feel right for your team.</p><div class="custom-row"><div><strong>Workspace design</strong><small>Choose an accent palette for your workspace</small><div class="theme-swatches" aria-hidden="true"><i style="background:#39684f"></i><i style="background:#357382"></i><i style="background:#a45b40"></i><i style="background:#75628f"></i><i style="background:#131b17"></i></div></div><select id="themeSelect" class="theme-select" aria-label="Workspace design"><option value="garden">Garden</option><option value="coastal">Coastal</option><option value="terracotta">Terracotta</option><option value="lavender">Lavender</option><option value="midnight">Midnight</option></select></div><div class="custom-row"><div><strong>Language</strong><small>Choose your display language</small></div><select id="languageSelect" class="filters" style="padding:8px;border:1px solid var(--line);border-radius:7px"><option>English</option><option>हिन्दी</option><option>ಕನ್ನಡ</option><option>Español</option><option>Français</option><option>العربية</option><option>中文</option><option>বাংলা</option><option>Português</option></select></div><div class="custom-row"><div><strong>Background photo</strong><small>Customize the dashboard backdrop</small></div><label class="btn small" for="backgroundPhoto">Choose photo</label><input class="file-input" id="backgroundPhoto" type="file" accept="image/*"></div><div class="custom-row"><div><strong>Reset background</strong><small>Return to the default light canvas</small></div><button class="btn small" id="resetBackground">Reset</button></div></section>
-            <section class="panel settings-card"><h2>Local workspace data</h2><p>Data is kept separately for each signed-in account in this browser. Export a JSON backup before changing devices.</p><p id="storageStatus" class="panel-note" role="status">Sign in to manage your personal workspace data.</p><div class="custom-row"><div><strong>Backup and restore</strong><small>Backups include the current user's ID and email. Full bank account details are not saved.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="exportWorkspaceData" disabled>Export JSON</button><label class="btn small" id="importWorkspaceLabel" for="importWorkspaceData">Import JSON</label><input class="file-input" id="importWorkspaceData" type="file" accept="application/json,.json" disabled><button class="btn small" id="migrateLegacyData" hidden>Claim old browser data</button><button class="btn small danger" id="clearWorkspaceData" disabled>Clear my data</button></div></div></section>
+            <section class="panel settings-card"><h2>Workspace data and backups</h2><p>Your workspace syncs to your private Firebase account and is cached in this browser. Export a JSON backup before changing devices.</p><p id="storageStatus" class="panel-note" role="status">Sign in to manage your personal workspace data.</p><div class="custom-row"><div><strong>Backup and restore</strong><small>Backups include the current user's ID and email. Full bank account details are not saved.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="exportWorkspaceData" disabled>Export JSON</button><label class="btn small" id="importWorkspaceLabel" for="importWorkspaceData">Import JSON</label><input class="file-input" id="importWorkspaceData" type="file" accept="application/json,.json" disabled><button class="btn small" id="migrateLegacyData" hidden>Claim old browser data</button><button class="btn small danger" id="clearWorkspaceData" disabled>Clear my data</button></div></div></section>
           </div>
         </section>
       </div>
@@ -519,10 +519,15 @@
         attendance: {}, language: "English", background: "", theme: "garden"
       };
       let state = loadState();
-      let backendEnabled = !!window.DAYBREAK_FIREBASE_CONFIG &&
-        (window.location.protocol === "http:" || window.location.protocol === "https:");
-      let backendAvailabilityMessage = "";
+      const secureWebOrigin = window.location.protocol === "http:" || window.location.protocol === "https:";
+      let backendEnabled = !!window.DAYBREAK_FIREBASE_CONFIG && secureWebOrigin;
+      let backendAvailabilityMessage = !window.DAYBREAK_FIREBASE_CONFIG
+        ? "Firebase is not configured. Sign-in and cloud workspace storage are unavailable."
+        : !secureWebOrigin
+          ? "Open this site through an HTTP or HTTPS address to sign in and use cloud storage."
+          : "";
       let backendReady = false;
+      let backendRevision = 0;
       let backendPendingSnapshot = "";
       let backendSaveTimer = 0;
       let backendSaving = false;
@@ -536,9 +541,9 @@
         const firebaseApp = window.firebase.initializeApp(window.DAYBREAK_FIREBASE_CONFIG);
         firebaseAuth = firebaseApp.auth();
         firestore = firebaseApp.firestore();
-      } else {
+      } else if (backendEnabled) {
         backendEnabled = false;
-        backendAvailabilityMessage = "Firebase is not configured. Sign-in and cloud workspace storage are unavailable.";
+        backendAvailabilityMessage = "The Firebase SDK could not be loaded. Check your internet connection and reload.";
       }
       let toastTimer;
       let locationMap = null;
@@ -1017,11 +1022,32 @@
           throw new Error("The authenticated account changed. Sign in again before saving workspace data.");
         }
         const safeRecord = CafeStorage.saveUserData(JSON.parse(snapshot));
-        await workspaceDocument.set({
-          email: user.email,
-          data: safeRecord.data,
-          updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+        if (new Blob([JSON.stringify(safeRecord.data)]).size > 900000) {
+          throw new Error("This workspace is too large for Firestore. Reduce or remove large photos, then save again.");
+        }
+        const nextRevision = await firestore.runTransaction(async transaction => {
+          const currentDocument = await transaction.get(workspaceDocument);
+          if (!currentDocument.exists) {
+            throw new Error("The cloud workspace was removed. Reload the page before saving again.");
+          }
+          const latest = currentDocument.data();
+          const latestRevision = Number(latest.revision) || 0;
+          if (latestRevision !== backendRevision) {
+            const conflict = new Error("Another device changed the workspace.");
+            conflict.code = "workspace/conflict";
+            conflict.latest = latest;
+            throw conflict;
+          }
+          const revision = latestRevision + 1;
+          transaction.set(workspaceDocument, {
+            email: user.email,
+            data: safeRecord.data,
+            revision: revision,
+            updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+          });
+          return revision;
         });
+        backendRevision = nextRevision;
       }
       function queueWorkspaceSave() {
         backendPendingSnapshot = JSON.stringify(state);
@@ -1042,6 +1068,23 @@
               await writeWorkspaceSnapshot(snapshot);
               setWorkspaceSyncStatus("Cloud data saved", false);
             } catch (error) {
+              if (error.code === "workspace/conflict") {
+                backendPendingSnapshot = "";
+                backendRevision = Number(error.latest.revision) || 0;
+                try {
+                  if (error.latest.data) {
+                    state = loadState(error.latest.data);
+                    CafeStorage.saveUserData(state);
+                    renderAll();
+                  }
+                  setWorkspaceSyncStatus("Reloaded changes from another device", true);
+                  notify("Another device changed the workspace. Its latest data was loaded; reapply your edit if needed.", true);
+                } catch (reloadError) {
+                  setWorkspaceSyncStatus("Conflict — latest data could not be loaded", true);
+                  notify(reloadError.message, true);
+                }
+                break;
+              }
               backendPendingSnapshot = snapshot;
               setWorkspaceSyncStatus("Cloud save failed — retrying", true);
               notify(error.message, true);
@@ -1069,13 +1112,15 @@
         renderAll();
         const identity = { id: user.uid, email: user.email };
         const localRecord = CafeStorage.initializeUserStorage(identity);
-        const document = firestore.collection("users").doc(user.uid)
+        const workspaceDoc = firestore.collection("users").doc(user.uid)
           .collection("workspace").doc("current");
-        const remote = await document.get();
+        const remote = await workspaceDoc.get();
         if (connectionId !== workspaceConnectionId || !firebaseAuth.currentUser ||
             firebaseAuth.currentUser.uid !== user.uid) return;
-        workspaceDocument = document;
-        if (remote.exists && remote.data().data) {
+        workspaceDocument = workspaceDoc;
+        const hasRemoteData = remote.exists && remote.data().data;
+        backendRevision = remote.exists ? Number(remote.data().revision) || 0 : 0;
+        if (hasRemoteData) {
           state = loadState(remote.data().data);
         } else if (newAccountProfile) {
           state = emptyWorkspaceState();
@@ -1086,34 +1131,38 @@
           state = loadState(localRecord ? localRecord.data : emptyWorkspaceState());
         }
         const safeRecord = CafeStorage.saveUserData(state);
-        if (!remote.exists) {
-          await document.set({
+        if (new Blob([JSON.stringify(safeRecord.data)]).size > 900000) {
+          throw new Error("This workspace is too large for Firestore. Reduce or remove large photos before continuing.");
+        }
+        if (!hasRemoteData) {
+          await workspaceDoc.set({
             email: user.email,
             data: safeRecord.data,
+            revision: backendRevision,
             updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
           });
         } else if (remote.data().email !== user.email) {
-          await document.update({
+          await workspaceDoc.update({
             email: user.email,
+            revision: backendRevision,
             updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
           });
         }
         if (connectionId !== workspaceConnectionId || !firebaseAuth.currentUser ||
             firebaseAuth.currentUser.uid !== user.uid) return;
-        if (newAccountProfile && user.displayName !== newAccountProfile.name) {
-          await user.updateProfile({ displayName: newAccountProfile.name });
-        }
         backendReady = true;
         document.getElementById("workspaceGate").hidden = true;
         document.getElementById("workspaceLogout").hidden = false;
         setWorkspaceSyncStatus("Cloud data connected", false);
         renderAll();
         updateBiometricStatus();
-        workspaceUnsubscribe = document.onSnapshot(snapshot => {
+        workspaceUnsubscribe = workspaceDoc.onSnapshot(snapshot => {
           const currentUser = firebaseAuth.currentUser;
           if (!snapshot.exists || !backendReady || !currentUser || currentUser.uid !== user.uid ||
               backendPendingSnapshot || backendSaveTimer || backendSaving) return;
-          const remoteData = snapshot.data().data;
+          const remoteWorkspace = snapshot.data();
+          backendRevision = Number(remoteWorkspace.revision) || 0;
+          const remoteData = remoteWorkspace.data;
           if (!remoteData) return;
           const remoteState = loadState(remoteData);
           if (JSON.stringify(remoteState) === JSON.stringify(state)) return;
@@ -1151,24 +1200,6 @@
         document.getElementById("workspaceSyncStatus").hidden = true;
         document.getElementById("workspaceGateStatus").textContent = message || "";
         renderAll();
-      }
-      function enterPreviewMode() {
-        backendEnabled = false;
-        backendReady = false;
-        backendAvailabilityMessage = "Preview mode: sign in through an HTTP or HTTPS site connected to Firebase to use cloud storage.";
-        backendPendingSnapshot = "";
-        window.clearTimeout(backendSaveTimer);
-        backendSaveTimer = 0;
-        if (workspaceUnsubscribe) workspaceUnsubscribe();
-        workspaceUnsubscribe = null;
-        workspaceDocument = null;
-        CafeStorage.deactivateUser();
-        state = loadState();
-        document.getElementById("workspaceGate").hidden = true;
-        document.getElementById("workspaceLogout").hidden = true;
-        document.getElementById("workspaceSyncStatus").hidden = true;
-        renderAll();
-        updateBiometricStatus();
       }
       function normalizeWorkspaceBackup(data) {
         const appName = data && (typeof data.app === "string" ? data.app : data.app.name);
@@ -2062,8 +2093,19 @@
         document.getElementById("showLogin").setAttribute("aria-selected", String(!signup));
         document.getElementById("workspaceGateStatus").textContent = "";
       }
-      async function completeAccountLogin() {
-        await connectWorkspace();
+      function firebaseErrorMessage(error) {
+        const messages = {
+          "auth/email-already-in-use": "An account already exists for this email. Sign in instead.",
+          "auth/invalid-credential": "The email or password is incorrect.",
+          "auth/invalid-email": "Enter a valid email address.",
+          "auth/operation-not-allowed": "Email and password sign-in is not enabled for this Firebase project.",
+          "auth/too-many-requests": "Too many attempts. Wait a little before trying again.",
+          "auth/unauthorized-domain": "This website address is not authorized in Firebase Authentication settings.",
+          "auth/weak-password": "Choose a stronger password with at least 12 characters.",
+          "auth/network-request-failed": "Firebase could not be reached. Check your internet connection.",
+          "permission-denied": "Firestore denied access. Deploy the included security rules and try again."
+        };
+        return messages[error.code] || error.message || "Firebase authentication failed.";
       }
       document.getElementById("showSignup").addEventListener("click", () => selectAuthMode("signup"));
       document.getElementById("showLogin").addEventListener("click", () => selectAuthMode("login"));
@@ -2074,19 +2116,18 @@
         button.disabled = true;
         status.textContent = "Creating your account…";
         try {
-          await workspaceRequest("/api/auth/signup", {
-            method: "POST",
-            body: {
-              name: document.getElementById("signupName").value.trim(),
-              cafeName: document.getElementById("signupCafeName").value.trim(),
-              email: document.getElementById("signupEmail").value.trim(),
-              password: document.getElementById("signupPassword").value
-            }
-          });
-          await completeAccountLogin();
-          status.textContent = "";
+          pendingSignupProfile = {
+            name: document.getElementById("signupName").value.trim(),
+            cafeName: document.getElementById("signupCafeName").value.trim()
+          };
+          await firebaseAuth.createUserWithEmailAndPassword(
+            document.getElementById("signupEmail").value.trim(),
+            document.getElementById("signupPassword").value
+          );
+          status.textContent = "Account created. Connecting to your workspace…";
         } catch (error) {
-          status.textContent = error.message;
+          pendingSignupProfile = null;
+          status.textContent = firebaseErrorMessage(error);
         } finally {
           button.disabled = false;
         }
@@ -2098,17 +2139,12 @@
         button.disabled = true;
         status.textContent = "Signing in…";
         try {
-          await workspaceRequest("/api/auth/login", {
-            method: "POST",
-            body: {
-              email: document.getElementById("loginEmail").value.trim(),
-              password: document.getElementById("loginPassword").value
-            }
-          });
-          await completeAccountLogin();
-          status.textContent = "";
+          await firebaseAuth.signInWithEmailAndPassword(
+            document.getElementById("loginEmail").value.trim(),
+            document.getElementById("loginPassword").value
+          );
         } catch (error) {
-          status.textContent = error.message;
+          status.textContent = firebaseErrorMessage(error);
         } finally {
           button.disabled = false;
         }
@@ -2119,13 +2155,12 @@
           return;
         }
         try {
-          await workspaceRequest("/api/auth/logout", { method: "POST" });
+          await firebaseAuth.signOut();
           backendReady = false;
-          backendRevision = 0;
           selectAuthMode("login");
           showWorkspaceGate("You have signed out.");
         } catch (error) {
-          notify(error.message, true);
+          notify(firebaseErrorMessage(error), true);
         }
       });
       document.addEventListener("keydown", event => {
@@ -2137,20 +2172,25 @@
       if (backendEnabled) {
         selectAuthMode("signup");
         showWorkspaceGate();
-        connectWorkspace().catch(error => {
-          if (error.status === 404) {
-            enterPreviewMode();
-          } else {
-            showWorkspaceGate(error.status === 401 ? "" : error.message);
+        firebaseAuth.onAuthStateChanged(user => {
+          if (!user) {
+            pendingSignupProfile = null;
+            showWorkspaceGate();
+            return;
           }
+          const profile = pendingSignupProfile;
+          pendingSignupProfile = null;
+          connectWorkspace(user, profile).catch(error => {
+            showWorkspaceGate(firebaseErrorMessage(error));
+          });
         });
       } else {
+        selectAuthMode("signup");
         renderAll();
         updateBiometricStatus();
       }
       window.setInterval(updateBiometricStatus, 15000);
       window.setInterval(updateShiftClocks, 30000);
-      if (backendEnabled) window.setInterval(refreshWorkspaceFromServer, 3000);
     })();
   </script>
 </body>

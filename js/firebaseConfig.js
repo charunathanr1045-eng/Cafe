@@ -2,7 +2,7 @@
   "use strict";
 
   global.DAYBREAK_FIREBASE_CONFIG = Object.freeze({
-    apiKey: "AIzaSyA9QlqHKFzyFlqj9o0FDxXQLnFItVsS4Icw",
+    apiKey: "AIzaSyA9QlqHKFzyFlqj9o0FDxQLnFItVsS4Icw",
     authDomain: "cafe-16864.firebaseapp.com",
     projectId: "cafe-16864",
     storageBucket: "cafe-16864.firebasestorage.app",
