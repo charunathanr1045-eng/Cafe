@@ -496,6 +496,10 @@
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="js/firebaseConfig.js"></script>
   <script src="js/storageService.js"></script>
   <script>
     (function () {
@@ -515,14 +519,27 @@
         attendance: {}, language: "English", background: "", theme: "garden"
       };
       let state = loadState();
-      let backendEnabled = window.location.protocol === "http:" || window.location.protocol === "https:";
+      let backendEnabled = !!window.DAYBREAK_FIREBASE_CONFIG &&
+        (window.location.protocol === "http:" || window.location.protocol === "https:");
       let backendAvailabilityMessage = "";
       let backendReady = false;
-      let backendRevision = 0;
       let backendPendingSnapshot = "";
       let backendSaveTimer = 0;
       let backendSaving = false;
-      let backendPolling = false;
+      let workspaceDocument = null;
+      let workspaceUnsubscribe = null;
+      let workspaceConnectionId = 0;
+      let pendingSignupProfile = null;
+      let firebaseAuth = null;
+      let firestore = null;
+      if (backendEnabled && window.firebase) {
+        const firebaseApp = window.firebase.initializeApp(window.DAYBREAK_FIREBASE_CONFIG);
+        firebaseAuth = firebaseApp.auth();
+        firestore = firebaseApp.firestore();
+      } else {
+        backendEnabled = false;
+        backendAvailabilityMessage = "Firebase is not configured. Sign-in and cloud workspace storage are unavailable.";
+      }
       let toastTimer;
       let locationMap = null;
       let locationMarker = null;
@@ -980,33 +997,12 @@
         status.textContent = errorMessage || (!storageStatus.available
           ? storageStatus.message
           : activeUser
-          ? "Saved locally for " + activeUser.email + "."
+          ? backendReady
+            ? "Cloud workspace synced for " + activeUser.email + "."
+            : "Signed in as " + activeUser.email + "; connecting to cloud storage…"
           : backendEnabled
             ? "Sign in to load or save personal workspace data."
             : backendAvailabilityMessage || "Preview only. Sign-in and personal data saving require the café authentication backend.");
-      }
-      function workspaceRequest(path, options) {
-        const requestOptions = options || {};
-        const headers = {};
-        if (requestOptions.body) headers["Content-Type"] = "application/json";
-        return fetch(path, {
-          method: requestOptions.method || "GET",
-          headers: headers,
-          body: requestOptions.body ? JSON.stringify(requestOptions.body) : undefined,
-          credentials: "same-origin",
-          cache: "no-store"
-        }).then(async response => {
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) {
-            const error = new Error(result.error || "Café backend request failed (" + response.status + ").");
-            error.status = response.status;
-            throw error;
-          }
-          return result;
-        }).catch(error => {
-          if (error instanceof TypeError) throw new Error("Cannot reach the café backend. Check that mobile_preview_server.py is running.");
-          throw error;
-        });
       }
       function setWorkspaceSyncStatus(message, isError) {
         const status = document.getElementById("workspaceSyncStatus");
@@ -1014,20 +1010,17 @@
         status.textContent = message;
         status.classList.toggle("error", !!isError);
       }
-      function sessionUserId(user) {
-        return String(user && (user.id || user.userId || user.sub) || "").trim();
-      }
       async function writeWorkspaceSnapshot(snapshot) {
+        const user = firebaseAuth && firebaseAuth.currentUser;
         const activeUser = CafeStorage.getActiveUser();
-        const session = await workspaceRequest("/api/session");
-        if (!activeUser || sessionUserId(session.user) !== activeUser.id) {
-          const error = new Error("The authenticated account changed. The pending workspace update was not sent.");
-          error.status = 401;
-          throw error;
+        if (!user || !activeUser || user.uid !== activeUser.id || !workspaceDocument) {
+          throw new Error("The authenticated account changed. Sign in again before saving workspace data.");
         }
-        return workspaceRequest("/api/workspace", {
-          method: "PUT",
-          body: { revision: backendRevision, state: JSON.parse(snapshot) }
+        const safeRecord = CafeStorage.saveUserData(JSON.parse(snapshot));
+        await workspaceDocument.set({
+          email: user.email,
+          data: safeRecord.data,
+          updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
         });
       }
       function queueWorkspaceSave() {
@@ -1046,38 +1039,12 @@
             const snapshot = backendPendingSnapshot;
             backendPendingSnapshot = "";
             try {
-              const result = await writeWorkspaceSnapshot(snapshot);
-              backendRevision = result.revision;
-              setWorkspaceSyncStatus("Shared data saved", false);
+              await writeWorkspaceSnapshot(snapshot);
+              setWorkspaceSyncStatus("Cloud data saved", false);
             } catch (error) {
-              if (error.status === 409) {
-                backendPendingSnapshot = "";
-                try {
-                  const latest = await workspaceRequest("/api/workspace");
-                  backendRevision = latest.revision;
-                  if (latest.state) {
-                    state = loadState(latest.state);
-                    CafeStorage.saveUserData(state);
-                  }
-                  renderAll();
-                  setWorkspaceSyncStatus("Reloaded changes from another device", true);
-                  notify("Another device changed the workspace. Its latest data was loaded; reapply your edit if needed.", true);
-                } catch (reloadError) {
-                  setWorkspaceSyncStatus("Conflict — reconnect to reload", true);
-                  notify(reloadError.message, true);
-                }
-              } else if (error.status === 401) {
-                backendPendingSnapshot = "";
-                backendReady = false;
-                showWorkspaceGate("Your session expired. Sign in again; any unsaved change must be reapplied.");
-              } else if ([400, 413, 415].includes(error.status)) {
-                setWorkspaceSyncStatus("Save rejected", true);
-                notify(error.message, true);
-              } else {
-                backendPendingSnapshot = snapshot;
-                setWorkspaceSyncStatus("Save failed — retrying", true);
-                notify(error.message, true);
-              }
+              backendPendingSnapshot = snapshot;
+              setWorkspaceSyncStatus("Cloud save failed — retrying", true);
+              notify(error.message, true);
               break;
             }
           }
@@ -1086,70 +1053,93 @@
           if (backendPendingSnapshot) backendSaveTimer = window.setTimeout(flushWorkspaceSave, 2000);
         }
       }
-      async function refreshWorkspaceFromServer() {
-        if (document.hidden || !backendReady || backendPolling || backendSaving || backendPendingSnapshot || backendSaveTimer) return;
-        const active = document.activeElement;
-        if (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
-        backendPolling = true;
-        try {
-          const session = await workspaceRequest("/api/session");
-          const activeUser = CafeStorage.getActiveUser();
-          if (!activeUser || sessionUserId(session.user) !== activeUser.id) {
-            await connectWorkspace();
-            return;
-          }
-          const latest = await workspaceRequest("/api/workspace");
-          if (latest.revision !== backendRevision && latest.state) {
-            state = loadState(latest.state);
-            CafeStorage.saveUserData(state);
-            backendRevision = latest.revision;
-            renderAll();
-            setWorkspaceSyncStatus("Updated from another device", false);
-          }
-        } catch (error) {
-          if (error.status === 401) {
-            backendReady = false;
-            showWorkspaceGate("Your session expired. Sign in again.");
-          } else {
-            setWorkspaceSyncStatus("Backend unavailable", true);
-          }
-        } finally {
-          backendPolling = false;
+      async function connectWorkspace(user, newAccountProfile) {
+        if (!user || !user.uid || !user.email) {
+          throw new Error("Firebase did not provide a complete authenticated account.");
         }
-      }
-      async function connectWorkspace() {
+        const connectionId = ++workspaceConnectionId;
         backendReady = false;
         backendPendingSnapshot = "";
         window.clearTimeout(backendSaveTimer);
         backendSaveTimer = 0;
+        if (workspaceUnsubscribe) workspaceUnsubscribe();
+        workspaceUnsubscribe = null;
         CafeStorage.deactivateUser();
         state = loadState();
         renderAll();
-        const session = await workspaceRequest("/api/session");
-        const localRecord = CafeStorage.initializeUserStorage(session.user);
-        state = loadState(localRecord ? localRecord.data : null);
-        const remote = await workspaceRequest("/api/workspace");
-        const verifiedSession = await workspaceRequest("/api/session");
-        if (sessionUserId(verifiedSession.user) !== sessionUserId(session.user)) {
-          throw new Error("The authenticated account changed while loading. Sign in again before continuing.");
+        const identity = { id: user.uid, email: user.email };
+        const localRecord = CafeStorage.initializeUserStorage(identity);
+        const document = firestore.collection("users").doc(user.uid)
+          .collection("workspace").doc("current");
+        const remote = await document.get();
+        if (connectionId !== workspaceConnectionId || !firebaseAuth.currentUser ||
+            firebaseAuth.currentUser.uid !== user.uid) return;
+        workspaceDocument = document;
+        if (remote.exists && remote.data().data) {
+          state = loadState(remote.data().data);
+        } else if (newAccountProfile) {
+          state = emptyWorkspaceState();
+          state.owner.name = newAccountProfile.name;
+          state.owner.email = user.email;
+          state.cafe.name = newAccountProfile.cafeName;
+        } else {
+          state = loadState(localRecord ? localRecord.data : emptyWorkspaceState());
         }
-        backendRevision = remote.revision;
-        if (remote.state) {
-          state = loadState(remote.state);
+        const safeRecord = CafeStorage.saveUserData(state);
+        if (!remote.exists) {
+          await document.set({
+            email: user.email,
+            data: safeRecord.data,
+            updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } else if (remote.data().email !== user.email) {
+          await document.update({
+            email: user.email,
+            updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+          });
         }
-        CafeStorage.saveUserData(state);
+        if (connectionId !== workspaceConnectionId || !firebaseAuth.currentUser ||
+            firebaseAuth.currentUser.uid !== user.uid) return;
+        if (newAccountProfile && user.displayName !== newAccountProfile.name) {
+          await user.updateProfile({ displayName: newAccountProfile.name });
+        }
         backendReady = true;
         document.getElementById("workspaceGate").hidden = true;
         document.getElementById("workspaceLogout").hidden = false;
-        setWorkspaceSyncStatus("Signed in as " + session.user.email, false);
+        setWorkspaceSyncStatus("Cloud data connected", false);
         renderAll();
         updateBiometricStatus();
+        workspaceUnsubscribe = document.onSnapshot(snapshot => {
+          const currentUser = firebaseAuth.currentUser;
+          if (!snapshot.exists || !backendReady || !currentUser || currentUser.uid !== user.uid ||
+              backendPendingSnapshot || backendSaveTimer || backendSaving) return;
+          const remoteData = snapshot.data().data;
+          if (!remoteData) return;
+          const remoteState = loadState(remoteData);
+          if (JSON.stringify(remoteState) === JSON.stringify(state)) return;
+          try {
+            CafeStorage.saveUserData(remoteState);
+            state = remoteState;
+            renderAll();
+            setWorkspaceSyncStatus("Updated from another device", false);
+          } catch (error) {
+            setWorkspaceSyncStatus("Cloud update could not be cached", true);
+            notify(error.message, true);
+          }
+        }, error => {
+          setWorkspaceSyncStatus("Cloud connection lost", true);
+          notify("Workspace updates are unavailable: " + error.message, true);
+        });
       }
       function showWorkspaceGate(message) {
+        workspaceConnectionId += 1;
         backendReady = false;
         backendPendingSnapshot = "";
         window.clearTimeout(backendSaveTimer);
         backendSaveTimer = 0;
+        if (workspaceUnsubscribe) workspaceUnsubscribe();
+        workspaceUnsubscribe = null;
+        workspaceDocument = null;
         CafeStorage.deactivateUser();
         biometricAdminToken = "";
         biometricEnrollments = new Set();
@@ -1165,10 +1155,13 @@
       function enterPreviewMode() {
         backendEnabled = false;
         backendReady = false;
-        backendAvailabilityMessage = "Preview mode: this server has no /api/session authentication endpoint. Sign-in, cloud sync, and personal data saving are unavailable.";
+        backendAvailabilityMessage = "Preview mode: sign in through an HTTP or HTTPS site connected to Firebase to use cloud storage.";
         backendPendingSnapshot = "";
         window.clearTimeout(backendSaveTimer);
         backendSaveTimer = 0;
+        if (workspaceUnsubscribe) workspaceUnsubscribe();
+        workspaceUnsubscribe = null;
+        workspaceDocument = null;
         CafeStorage.deactivateUser();
         state = loadState();
         document.getElementById("workspaceGate").hidden = true;
