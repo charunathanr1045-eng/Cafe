@@ -142,7 +142,7 @@
     .user-mini strong { display: block; font-size: 12px; }
     .user-mini small { color: var(--muted); font-size: 11px; }
     .main { min-width: 0; flex: 1; }
-    .topbar { height: 72px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 34px; position: sticky; top: 0; z-index: 4; }
+    .topbar { height: 72px; background: var(--paper); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 34px; position: sticky; top: 0; z-index: 4; }
     .crumb { color: var(--muted); font-size: 12px; }
     .top-actions { display: flex; align-items: center; gap: 18px; }
     .workspace-controls { display: flex; align-items: center; gap: 7px; margin-left: auto; margin-right: 20px; }
@@ -170,14 +170,6 @@
     .btn.danger { color: #a8463d; border-color: #edc9c4; background: #fff8f7; }
     .btn.danger:hover { background: #fceae7; }
     .role-custom[hidden] { display: none; }
-    .biometric-details { margin-top: 12px; color: var(--muted); font-size: 11px; }
-    .biometric-details summary { color: var(--green); cursor: pointer; font-weight: 700; }
-    .biometric-message { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
-    .biometric-audit { max-height: 180px; overflow: auto; margin-top: 12px; font-size: 11px; }
-    .biometric-audit:empty { display: none; }
-    .biometric-audit-item { border-top: 1px solid var(--line); padding: 8px 0; }
-    .biometric-audit-item strong { display: block; color: var(--ink); margin-bottom: 3px; }
-    :root[data-theme="midnight"] .biometric-audit-item { border-color: var(--line); }
     .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
     .metric, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
     .metric { padding: 18px 19px; }
@@ -397,32 +389,10 @@
         </section>
         <section class="view" id="view-staff">
           <div class="page-heading"><div><h1>Your team</h1><div class="subtitle">Manage staff profiles, pay details, and shift status.</div></div><div class="heading-actions"><button class="btn primary" id="addStaffBtn">＋ Add staff member</button></div></div>
-          <section class="panel table-panel"><div class="table-head"><div><div class="panel-title">Staff directory</div><div class="panel-note" id="staffCountNote"></div></div><div class="filters"><select id="staffFilter"><option value="all">All staff</option><option value="on">On shift</option><option value="off">Off shift</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Role</th><th>Account number</th><th>Pay type</th><th>Rate</th><th>Hours this month</th><th>Status</th><th>Biometric</th><th>Actions</th></tr></thead><tbody id="staffTable"></tbody></table></div></section>
+          <section class="panel table-panel"><div class="table-head"><div><div class="panel-title">Staff directory</div><div class="panel-note" id="staffCountNote"></div></div><div class="filters"><select id="staffFilter"><option value="all">All staff</option><option value="on">On shift</option><option value="off">Off shift</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Role</th><th>Account number</th><th>Pay type</th><th>Rate</th><th>Hours this month</th><th>Status</th><th>Actions</th></tr></thead><tbody id="staffTable"></tbody></table></div></section>
         </section>
         <section class="view" id="view-attendance">
           <div class="page-heading"><div><h1>Attendance</h1><div class="subtitle">Review monthly attendance and update records when needed.</div></div><div class="heading-actions"><button class="btn" id="todayAttendance">Mark today present</button></div></div>
-          <section class="panel settings-card" style="margin-bottom:16px" aria-labelledby="biometricTitle">
-            <div class="panel-head"><div><div class="panel-title" id="biometricTitle">Fingerprint machine</div><div class="panel-note">Secure device connection and attendance controls</div></div><span class="pill off" id="biometricStatusPill">Checking connection…</span></div>
-            <p class="biometric-message" id="biometricStatusMessage" role="status">Checking the local biometric connector.</p>
-            <div class="form-grid">
-              <div class="field"><label for="biometricAdminToken">Administrator API token</label><input id="biometricAdminToken" type="password" autocomplete="off" placeholder="Not saved in this browser"></div>
-              <div class="field" style="align-content:end"><button class="btn primary" type="button" id="authorizeBiometric">Authorize enrollment and corrections</button></div>
-            </div>
-            <details class="biometric-details"><summary>Connection setup instructions</summary><ol><li>Install the machine maker’s local connector and keep fingerprint enrollment and matching on the device.</li><li>Configure the connector to provide authenticated <code>/health</code>, <code>/enroll</code>, and <code>/unenroll</code> endpoints and sign scan events to this server.</li><li>Set the API secrets and café timezone on the server, then open this page through its local HTTPS or localhost address.</li><li>Enter the administrator token above to enroll staff and correct records. The token stays in memory only.</li></ol><p>This website never accepts fingerprint images or templates. A model-specific connector is required before scans can be used; device integration is not included in this file.</p></details>
-            <form id="attendanceCorrectionForm" hidden>
-              <div class="panel-head" style="margin-top:16px"><div><div class="panel-title">Correct biometric attendance</div><div class="panel-note">A reason and administrator authorization are required; every correction is audited. Time inputs use this computer's time zone; set it to the café time zone.</div></div></div>
-              <div class="form-grid">
-                <div class="field"><label for="correctionStaff">Staff member</label><select id="correctionStaff" required></select></div>
-                <div class="field"><label for="correctionDate">Date</label><input id="correctionDate" type="date" required></div>
-                <div class="field"><label for="correctionStatus">Attendance status</label><select id="correctionStatus"><option value="P">Present</option><option value="A">Absent</option><option value="H">Half Day</option><option value="">Unmarked</option></select></div>
-                <div class="field"><label for="correctionCheckIn">Check-in time</label><input id="correctionCheckIn" type="datetime-local"></div>
-                <div class="field"><label for="correctionCheckOut">Check-out time</label><input id="correctionCheckOut" type="datetime-local"></div>
-                <div class="field full"><label for="correctionReason">Reason for correction</label><input id="correctionReason" maxlength="500" required></div>
-              </div>
-              <div class="form-actions"><button class="btn primary">Save audited correction</button></div>
-            </form>
-            <div class="biometric-audit" id="biometricAudit" aria-live="polite"></div>
-          </section>
           <section class="panel table-panel"><div class="table-head"><div><div class="panel-title">Monthly attendance sheet</div><div class="panel-note">Select a day’s mark to cycle through Present, Absent, Half Day, and unmarked.</div></div><div class="filters"><select id="attendanceMonth" aria-label="Attendance month"></select></div></div><div class="table-head" style="padding-top:0"><div class="attendance-legend"><span class="legend-item"><i class="mark">P</i> Present</span><span class="legend-item"><i class="mark absent">A</i> Absent</span><span class="legend-item"><i class="mark half">½</i> Half Day</span></div><span class="secondary" style="font-size:10px">Authorized owner edits</span></div><div class="table-wrap"><table class="attendance-table"><thead id="attendanceHead"></thead><tbody id="attendanceBody"></tbody></table></div></section>
         </section>
         <section class="view" id="view-payroll">
@@ -548,11 +518,6 @@
       let toastTimer;
       let locationMap = null;
       let locationMarker = null;
-      let biometricAdminToken = "";
-      let biometricStatus = { online: false, message: "Checking the local biometric connector." };
-      let biometricEnrollments = new Set();
-      let biometricRecords = [];
-      let biometricMonthlyHours = {};
       const originalTextNodes = new WeakMap();
       const originalAttributes = new WeakMap();
       const localeCodes = { English: "en", Hindi: "hi", Español: "es", Français: "fr", العربية: "ar", 中文: "zh", বাংলা: "bn", Português: "pt", "ಕನ್ನಡ": "kn" };
@@ -1155,7 +1120,6 @@
         document.getElementById("workspaceLogout").hidden = false;
         setWorkspaceSyncStatus("Cloud data connected", false);
         renderAll();
-        updateBiometricStatus();
         workspaceUnsubscribe = workspaceDoc.onSnapshot(snapshot => {
           const currentUser = firebaseAuth.currentUser;
           if (!snapshot.exists || !backendReady || !currentUser || currentUser.uid !== user.uid ||
@@ -1190,10 +1154,6 @@
         workspaceUnsubscribe = null;
         workspaceDocument = null;
         CafeStorage.deactivateUser();
-        biometricAdminToken = "";
-        biometricEnrollments = new Set();
-        biometricRecords = [];
-        biometricMonthlyHours = {};
         state = loadState();
         document.getElementById("workspaceGate").hidden = false;
         document.getElementById("workspaceLogout").hidden = true;
@@ -1330,13 +1290,13 @@
       function currentShiftLabel(member) {
         if (member.status === "on") {
           const started = member.shiftStartedAt ? new Date(member.shiftStartedAt) : null;
-          const time = started && Number.isFinite(started.getTime()) ? biometricTime(started) : (member.since || "—");
+          const time = started && Number.isFinite(started.getTime()) ? formatShiftTime(started) : (member.since || "—");
           return t("In") + " " + time + " · " + durationText(elapsedHours(member, new Date()));
         }
         if (member.lastShift && member.lastShift.startAt && member.lastShift.endAt) {
           const start = new Date(member.lastShift.startAt), end = new Date(member.lastShift.endAt);
           if (Number.isFinite(start.getTime()) && Number.isFinite(end.getTime())) {
-            return t("Last shift") + " " + biometricTime(start) + "–" + biometricTime(end) + " · " + durationText(member.lastShift.hours || 0);
+            return t("Last shift") + " " + formatShiftTime(start) + "–" + formatShiftTime(end) + " · " + durationText(member.lastShift.hours || 0);
           }
         }
         return "No shift recorded today";
@@ -1392,9 +1352,7 @@
       }
       function daysInMonth() { return new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate(); }
       function trackedHours(member) {
-        return biometricEnrollments.has(member.id)
-          ? Number(biometricMonthlyHours[member.id]) || 0
-          : Number(member.hours) || 0;
+        return Number(member.hours) || 0;
       }
       function teamHours() { return state.staff.reduce((sum, member) => sum + trackedHours(member), 0); }
       function totalPayroll() { return state.staff.reduce((sum, member) => sum + payrollFor(member), 0); }
@@ -1407,8 +1365,11 @@
         const list = document.getElementById("branchList");
         const activeBranches = state.branches.filter(branch => branch.active);
         if (!activeBranches.some(branch => branch.name === state.currentBranch)) {
-          state.currentBranch = activeBranches.length ? activeBranches[0].name : "";
-          saveState();
+          const nextBranch = activeBranches.length ? activeBranches[0].name : "";
+          if (state.currentBranch !== nextBranch) {
+            state.currentBranch = nextBranch;
+            saveState();
+          }
         }
         selects.forEach(select => {
           select.innerHTML = activeBranches.map(branch => '<option value="' + esc(branch.name) + '">' + esc(branch.name) + '</option>').join("") || '<option value="">' + t("No active branches") + '</option>';
@@ -1435,132 +1396,19 @@
         document.getElementById("attendanceProgress").innerHTML = state.staff.length
           ? '<div class="attendance-progress"><div class="progress-head"><span>' + t("Today’s attendance") + '</span><strong>' + Math.round(present / state.staff.length * 100) + '%</strong></div><div class="progress"><i style="width:' + Math.round(present / state.staff.length * 100) + '%"></i></div></div><div class="progress-head"><span>' + present + ' ' + t("present today") + '</span><span>' + (state.staff.length - present) + ' ' + t("remaining") + '</span></div>'
           : '<div class="empty">Add staff to see your attendance snapshot.</div>';
-        document.getElementById("dashboardStaff").innerHTML = state.staff.map(s => '<div class="staff-row">' + avatarMarkup(s.name) + '<div class="staff-info"><strong>' + esc(s.name) + '</strong><small>' + esc(s.role || "Staff") + '</small><small class="shift-detail" data-shift-clock="' + esc(s.id) + '">' + esc(currentShiftLabel(s)) + '</small></div><span class="pill ' + (s.status === "on" ? "" : "off") + '">' + (s.status === "on" ? "On shift" : "Off shift") + '</span><button class="btn small punch-btn" data-id="' + esc(s.id) + '" ' + (biometricEnrollments.has(s.id) ? 'disabled title="Use the fingerprint machine to record this shift"' : "") + '>' + (s.status === "on" ? "Check out" : "Check in") + '</button></div>').join("") || '<div class="empty">No staff members yet. Add your first team member.</div>';
+        document.getElementById("dashboardStaff").innerHTML = state.staff.map(s => '<div class="staff-row">' + avatarMarkup(s.name) + '<div class="staff-info"><strong>' + esc(s.name) + '</strong><small>' + esc(s.role || "Staff") + '</small><small class="shift-detail" data-shift-clock="' + esc(s.id) + '">' + esc(currentShiftLabel(s)) + '</small></div><span class="pill ' + (s.status === "on" ? "" : "off") + '">' + (s.status === "on" ? "On shift" : "Off shift") + '</span><button class="btn small punch-btn" data-id="' + esc(s.id) + '">' + (s.status === "on" ? "Check out" : "Check in") + '</button></div>').join("") || '<div class="empty">No staff members yet. Add your first team member.</div>';
       }
-      function biometricRequest(path, options) {
-        const requestOptions = options || {};
-        const headers = { "Content-Type": "application/json" };
-        if (requestOptions.adminToken) headers["X-Admin-Token"] = requestOptions.adminToken;
-        return fetch(path, {
-          method: requestOptions.method || "GET",
-          headers: headers,
-          body: requestOptions.body ? JSON.stringify(requestOptions.body) : undefined,
-          cache: "no-store"
-        }).then(async response => {
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(result.error || "Biometric service request failed (" + response.status + ").");
-          return result;
-        }).catch(error => {
-          if (error instanceof TypeError) throw new Error("Cannot reach the biometric server. Open the site through the local server and check its status.");
-          throw error;
-        });
-      }
-      function biometricTime(value) {
+      function formatShiftTime(value) {
         const date = value instanceof Date ? value : new Date(value);
-        const options = { hour: "2-digit", minute: "2-digit" };
-        if (biometricStatus.timeZone) options.timeZone = biometricStatus.timeZone;
-        try {
-          return date.toLocaleTimeString(currentLocale(), options);
-        } catch (error) {
-          return date.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
-        }
-      }
-      function renderBiometricStatus() {
-        const pill = document.getElementById("biometricStatusPill");
-        pill.textContent = biometricStatus.online ? (biometricStatus.model || "Machine online") : "Machine offline";
-        pill.classList.toggle("off", !biometricStatus.online);
-        document.getElementById("biometricStatusMessage").textContent = biometricStatus.message +
-          (biometricStatus.timeZone ? " · Café time zone: " + biometricStatus.timeZone : "");
-      }
-      function renderBiometricAudit(entries) {
-        document.getElementById("biometricAudit").innerHTML = (entries || []).map(entry =>
-          '<div class="biometric-audit-item"><strong>' + esc(entry.action) + " · " + esc(entry.staff_id) + " · " + esc(entry.day) + '</strong><span>' +
-          esc(entry.actor) + " · " + esc(entry.occurred_at) + " · " + esc(entry.reason) + '</span><div>Before: ' + esc(entry.before_json) + '</div><div>After: ' + esc(entry.after_json) + '</div></div>'
-        ).join("");
-      }
-      async function loadBiometricAdminData() {
-        const month = document.getElementById("attendanceMonth").value || monthKey;
-        const headers = { adminToken: biometricAdminToken };
-        const results = await Promise.all([
-          biometricRequest("/api/biometric/enrollments", headers),
-          biometricRequest("/api/attendance?month=" + encodeURIComponent(month), headers),
-          biometricRequest("/api/audit", headers)
-        ]);
-        biometricEnrollments = new Set(results[0].enrollments.map(item => item.staff_id));
-        biometricRecords = results[1].records || [];
-        biometricMonthlyHours = results[1].monthlyHours || {};
-        const openShifts = new Map((results[1].currentShifts || []).map(item => [item.staffId, item]));
-        state.staff.forEach(member => {
-          if (!biometricEnrollments.has(member.id)) return;
-          const openShift = openShifts.get(member.id);
-          member.status = openShift ? "on" : "off";
-          member.shiftStartedAt = openShift ? openShift.checkIn : "";
-          member.since = openShift ? biometricTime(openShift.checkIn) : "";
-          member.hours = Number(biometricMonthlyHours[member.id]) || 0;
-        });
-        biometricRecords.forEach(record => {
-          if (!biometricEnrollments.has(record.staffId)) return;
-          state.attendance[record.date] = state.attendance[record.date] || {};
-          if (record.status) state.attendance[record.date][record.staffId] = record.status;
-          else delete state.attendance[record.date][record.staffId];
-        });
-        renderBiometricAudit(results[2].entries);
-        document.getElementById("attendanceCorrectionForm").hidden = false;
-        renderAll();
-      }
-      async function updateBiometricStatus() {
-        if (window.location.protocol === "file:" || !backendEnabled) {
-          biometricStatus = {
-            online: false,
-            message: backendAvailabilityMessage || "This preview cannot reach a biometric connector. Open the hosted app with its backend service running."
-          };
-          renderBiometricStatus();
-          return;
-        }
-        try {
-          biometricStatus = await biometricRequest("/api/biometric/status");
-          renderBiometricStatus();
-          if (biometricAdminToken) {
-            try {
-              await loadBiometricAdminData();
-            } catch (error) {
-              biometricAdminToken = "";
-              biometricEnrollments = new Set();
-              document.getElementById("attendanceCorrectionForm").hidden = true;
-              document.getElementById("biometricStatusMessage").textContent = "Administrator authorization expired or failed: " + error.message;
-              renderAll();
-            }
-          }
-        } catch (error) {
-          biometricStatus = { online: false, message: error.message };
-          renderBiometricStatus();
-        }
-      }
-      async function authorizeBiometricAdmin() {
-        const token = document.getElementById("biometricAdminToken").value.trim();
-        if (!token) { notify("Enter the administrator API token.", true); return; }
-        try {
-          await biometricRequest("/api/biometric/enrollments", { adminToken: token });
-          biometricAdminToken = token;
-          document.getElementById("biometricAdminToken").value = "";
-          await loadBiometricAdminData();
-          notify("Biometric administrator authorized.");
-        } catch (error) {
-          biometricAdminToken = "";
-          document.getElementById("attendanceCorrectionForm").hidden = true;
-          document.getElementById("biometricStatusMessage").textContent = error.message;
-          notify(error.message, true);
-        }
+        return date.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
       }
       function renderStaff() {
         const filter = document.getElementById("staffFilter").value;
         const members = state.staff.filter(s => filter === "all" || s.status === filter);
         document.getElementById("staffCountNote").textContent = state.staff.length + " team member" + (state.staff.length === 1 ? "" : "s");
         document.getElementById("staffTable").innerHTML = members.map(s => {
-          const enrolled = biometricEnrollments.has(s.id);
-          const disabled = !biometricStatus.online || !biometricAdminToken;
-          return '<tr><td><div class="person-cell">' + avatarMarkup(s.name) + '<div><strong>' + esc(s.name) + '</strong><div class="secondary" style="font-size:10px;margin-top:3px">' + esc(s.phone || "No phone added") + '</div></div></div></td><td>' + esc(s.role || "—") + '</td><td>' + esc(maskedAccountNumber(s.accountNumber || s.bank)) + '</td><td style="text-transform:capitalize">' + esc(s.payType) + '</td><td>' + money(s.rate) + (s.payType === "hourly" ? "/hr" : s.payType === "daily" ? "/day" : "/mo") + '</td><td>' + trackedHours(s) + 'h</td><td><span class="pill ' + (s.status === "on" ? "" : "off") + '">' + (s.status === "on" ? "On shift" : "Off shift") + '</span><div class="shift-detail" data-shift-clock="' + esc(s.id) + '">' + esc(currentShiftLabel(s)) + '</div></td><td><button class="btn small enroll-biometric" data-id="' + esc(s.id) + '" ' + (disabled ? "disabled" : "") + '>' + (enrolled ? "Re-enroll" : "Enroll") + '</button><div class="shift-detail">' + (enrolled ? "Enrolled" : "Not enrolled") + '</div></td><td><div class="actions-cell"><button class="btn small punch-btn" data-id="' + esc(s.id) + '" ' + (enrolled ? 'disabled title="Use the fingerprint machine to record this shift"' : "") + '>' + (s.status === "on" ? "Check out" : "Check in") + '</button><button class="btn small edit-staff" data-id="' + esc(s.id) + '">Edit</button><button class="btn small danger delete-staff" data-id="' + esc(s.id) + '" aria-label="Delete ' + esc(s.name) + '" title="Delete staff member">Delete</button></div></td></tr>';
-        }).join("") || '<tr><td colspan="9" class="empty">No staff found.</td></tr>';
+          return '<tr><td><div class="person-cell">' + avatarMarkup(s.name) + '<div><strong>' + esc(s.name) + '</strong><div class="secondary" style="font-size:10px;margin-top:3px">' + esc(s.phone || "No phone added") + '</div></div></div></td><td>' + esc(s.role || "—") + '</td><td>' + esc(maskedAccountNumber(s.accountNumber || s.bank)) + '</td><td style="text-transform:capitalize">' + esc(s.payType) + '</td><td>' + money(s.rate) + (s.payType === "hourly" ? "/hr" : s.payType === "daily" ? "/day" : "/mo") + '</td><td>' + trackedHours(s) + 'h</td><td><span class="pill ' + (s.status === "on" ? "" : "off") + '">' + (s.status === "on" ? "On shift" : "Off shift") + '</span><div class="shift-detail" data-shift-clock="' + esc(s.id) + '">' + esc(currentShiftLabel(s)) + '</div></td><td><div class="actions-cell"><button class="btn small punch-btn" data-id="' + esc(s.id) + '">' + (s.status === "on" ? "Check out" : "Check in") + '</button><button class="btn small edit-staff" data-id="' + esc(s.id) + '">Edit</button><button class="btn small danger delete-staff" data-id="' + esc(s.id) + '" aria-label="Delete ' + esc(s.name) + '" title="Delete staff member">Delete</button></div></td></tr>';
+        }).join("") || '<tr><td colspan="8" class="empty">No staff found.</td></tr>';
       }
       function renderAttendance() {
         const monthSelect = document.getElementById("attendanceMonth");
@@ -1578,13 +1426,6 @@
         });
         const parts = monthSelect.value.split("-").map(Number), year = parts[0], month = parts[1] - 1;
         const count = new Date(year, month + 1, 0).getDate();
-        const correctionStaff = document.getElementById("correctionStaff");
-        const selectedStaff = correctionStaff.value;
-        correctionStaff.innerHTML = state.staff.map(member => '<option value="' + esc(member.id) + '">' + esc(member.name) + '</option>').join("");
-        if (state.staff.some(member => member.id === selectedStaff)) correctionStaff.value = selectedStaff;
-        const correctionDate = document.getElementById("correctionDate");
-        if (!correctionDate.value) correctionDate.value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-        const remoteRecords = new Map(biometricRecords.map(record => [record.staffId + "|" + record.date, record]));
         let head = "<tr><th>Staff member</th>";
         for (let day = 1; day <= count; day++) head += "<th>" + day + "</th>";
         head += "<th>Summary</th><th>Worked hours</th></tr>";
@@ -1593,19 +1434,11 @@
           let cells = "", p = 0, a = 0, h = 0;
           for (let day = 1; day <= count; day++) {
             const date = new Date(year, month, day);
-            const dateKey = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-            const biometricRecord = remoteRecords.get(s.id + "|" + dateKey);
-            const status = biometricRecord ? biometricRecord.status : attendanceFor(s.id, date);
+            const status = attendanceFor(s.id, date);
             if (status === "P") p++; else if (status === "A") a++; else if (status === "H") h++;
             const mark = status === "P" ? "P" : status === "A" ? "A" : status === "H" ? "½" : "·";
             const cls = status === "A" ? "absent" : status === "H" ? "half" : status === "P" ? "" : "empty-mark";
-            const timeLabel = biometricRecord ? [
-              biometricRecord.checkIn ? "In " + biometricTime(biometricRecord.checkIn) : "",
-              biometricRecord.checkOut ? "Out " + biometricTime(biometricRecord.checkOut) : "",
-              biometricRecord.workedHours ? Number(biometricRecord.workedHours).toFixed(2) + "h" : "",
-              biometricRecord.checkIn && !biometricRecord.checkOut && s.status === "on" ? "On shift" : ""
-            ].filter(Boolean).join(" · ") : "";
-            cells += '<td><button class="mark ' + cls + '" data-staff="' + esc(s.id) + '" data-day="' + day + '" data-month="' + (month + 1) + '" data-year="' + year + '" ' + (biometricRecord ? 'disabled title="Biometric record' + (timeLabel ? ": " + esc(timeLabel) : "") + '"' : "") + ' aria-label="' + esc(s.name) + ', day ' + day + ': ' + (status || "unmarked") + (timeLabel ? ", " + esc(timeLabel) : "") + '">' + mark + '</button>' + (timeLabel ? '<span class="att-count">' + esc(timeLabel) + '</span>' : '') + '</td>';
+            cells += '<td><button class="mark ' + cls + '" data-staff="' + esc(s.id) + '" data-day="' + day + '" data-month="' + (month + 1) + '" data-year="' + year + '" aria-label="' + esc(s.name) + ', day ' + day + ': ' + (status || "unmarked") + '">' + mark + '</button></td>';
           }
           const hours = trackedHours(s);
           return '<tr><td><div class="person-cell">' + avatarMarkup(s.name) + '<div><strong>' + esc(s.name) + '</strong><span class="att-count">' + esc(s.role || "Staff") + '</span></div></div></td>' + cells + '<td><span class="att-count">' + p + 'P · ' + a + 'A · ' + h + '½</span></td><td>' + hours.toFixed(2) + 'h</td></tr>';
@@ -1718,7 +1551,6 @@
         document.getElementById("staffHours").value = member ? member.hours : 0;
         const statusControl = document.getElementById("staffStatus");
         statusControl.value = member ? member.status : "off";
-        statusControl.disabled = !!member && biometricEnrollments.has(member.id);
         document.getElementById("staffModal").classList.add("open");
         document.getElementById("staffName").focus();
       }
@@ -1823,56 +1655,14 @@
         saveState(); closeStaff(); renderAll(); notify(id ? "Staff profile updated." : "Staff member added.");
       });
       document.getElementById("staffFilter").addEventListener("change", renderStaff);
-      document.getElementById("authorizeBiometric").addEventListener("click", authorizeBiometricAdmin);
-      document.addEventListener("click", async event => {
-        const enroll = event.target.closest(".enroll-biometric");
-        if (enroll) {
-          const member = state.staff.find(s => s.id === enroll.dataset.id);
-          if (!member) return;
-          if (!biometricAdminToken) { notify("Authorize the biometric administrator first.", true); return; }
-          if (!biometricStatus.online) { notify("Fingerprint machine is offline. No enrollment was started.", true); return; }
-          enroll.disabled = true;
-          try {
-            await biometricRequest("/api/biometric/enroll", {
-              method: "POST",
-              adminToken: biometricAdminToken,
-              body: { staffId: member.id }
-            });
-            biometricEnrollments.add(member.id);
-            renderAll();
-            notify(member.name + " enrolled on the fingerprint machine.");
-          } catch (error) {
-            notify(error.message, true);
-            await updateBiometricStatus();
-          }
-          return;
-        }
+      document.addEventListener("click", event => {
         const edit = event.target.closest(".edit-staff");
         if (edit) { const member = state.staff.find(s => s.id === edit.dataset.id); if (member) openStaff(member); }
         const remove = event.target.closest(".delete-staff");
         if (remove) {
           const member = state.staff.find(s => s.id === remove.dataset.id);
           if (!member) return;
-          const enrolled = biometricEnrollments.has(member.id);
-          const deleteMessage = "Delete " + member.name + "? Local attendance marks will be removed." +
-            (enrolled ? " Device enrollment will be removed; biometric history is retained for audit." : "") +
-            " This cannot be undone.";
-          if (!window.confirm(deleteMessage)) return;
-          if (enrolled) {
-            if (!biometricAdminToken) { notify("Authorize the biometric administrator before deleting an enrolled staff member.", true); return; }
-            if (member.status === "on") { notify("Check out this staff member before removing their fingerprint enrollment.", true); return; }
-            try {
-              await biometricRequest("/api/biometric/unenroll", {
-                method: "POST",
-                adminToken: biometricAdminToken,
-                body: { staffId: member.id }
-              });
-              biometricEnrollments.delete(member.id);
-            } catch (error) {
-              notify("Could not remove the device enrollment. Staff profile was not deleted. " + error.message, true);
-              return;
-            }
-          }
+          if (!window.confirm("Delete " + member.name + "? Local attendance marks will be removed. This cannot be undone.")) return;
           state.staff = state.staff.filter(s => s.id !== member.id);
           Object.keys(state.attendance).forEach(date => {
             const records = state.attendance[date];
@@ -1887,7 +1677,6 @@
         if (punch) {
           const member = state.staff.find(s => s.id === punch.dataset.id);
           if (!member) return;
-          if (biometricEnrollments.has(member.id)) { notify("Use the fingerprint machine to record this staff member’s shift.", true); return; }
           const nextStatus = member.status === "on" ? "off" : "on";
           changeShiftStatus(member, nextStatus);
           if (nextStatus === "on") setAttendance(member.id, today, "P");
@@ -1895,54 +1684,19 @@
           notify(nextStatus === "on" ? member.name + " checked in." : member.name + " checked out. " + durationText(member.lastShift.hours) + " recorded.");
         }
       });
-      document.getElementById("attendanceMonth").addEventListener("change", async () => {
-        renderAttendance();
-        if (!biometricAdminToken) return;
-        try { await loadBiometricAdminData(); }
-        catch (error) { notify(error.message, true); }
-      });
+      document.getElementById("attendanceMonth").addEventListener("change", renderAttendance);
       document.getElementById("attendanceBody").addEventListener("click", event => {
         const button = event.target.closest(".mark");
         if (!button) return;
-        if (biometricRecords.some(record => record.staffId === button.dataset.staff && record.date === button.dataset.year + "-" + String(button.dataset.month).padStart(2, "0") + "-" + String(button.dataset.day).padStart(2, "0"))) {
-          notify("Biometric attendance must be corrected using the authorized correction form.", true);
-          return;
-        }
         const date = new Date(Number(button.dataset.year), Number(button.dataset.month) - 1, Number(button.dataset.day));
         const current = attendanceFor(button.dataset.staff, date);
         const next = current === "" ? "P" : current === "P" ? "A" : current === "A" ? "H" : "";
         setAttendance(button.dataset.staff, date, next); renderAll();
       });
       document.getElementById("todayAttendance").addEventListener("click", () => {
-        const manualStaff = state.staff.filter(member => !biometricEnrollments.has(member.id));
-        manualStaff.forEach(s => setAttendance(s.id, today, "P"));
+        state.staff.forEach(member => setAttendance(member.id, today, "P"));
         renderAll();
-        notify(biometricEnrollments.size ? "Biometric staff records were not changed; use the audited correction form." : "Today’s attendance marked present for all staff.");
-      });
-      document.getElementById("attendanceCorrectionForm").addEventListener("submit", async event => {
-        event.preventDefault();
-        if (!biometricAdminToken) { notify("Authorize the biometric administrator before correcting attendance.", true); return; }
-        const checkInValue = document.getElementById("correctionCheckIn").value;
-        const checkOutValue = document.getElementById("correctionCheckOut").value;
-        try {
-          const result = await biometricRequest("/api/attendance/correction", {
-            method: "POST",
-            adminToken: biometricAdminToken,
-            body: {
-              staffId: document.getElementById("correctionStaff").value,
-              date: document.getElementById("correctionDate").value,
-              status: document.getElementById("correctionStatus").value,
-              checkIn: checkInValue ? new Date(checkInValue).toISOString() : "",
-              checkOut: checkOutValue ? new Date(checkOutValue).toISOString() : "",
-              reason: document.getElementById("correctionReason").value.trim()
-            }
-          });
-          document.getElementById("correctionReason").value = "";
-          await loadBiometricAdminData();
-          notify("Attendance corrected. Audit record #" + result.auditId + " saved.");
-        } catch (error) {
-          notify(error.message, true);
-        }
+        notify("Today’s attendance marked present for all staff.");
       });
       document.getElementById("ownerForm").addEventListener("submit", event => {
         event.preventDefault();
@@ -2040,7 +1794,6 @@
           saveState();
           renderAll();
           notify("This account's café workspace backup was imported.");
-          if (biometricAdminToken) updateBiometricStatus();
         } catch (error) {
           notify(error instanceof SyntaxError ? "Backup file is not valid JSON." : error.message, true);
         }
@@ -2188,9 +1941,7 @@
       } else {
         selectAuthMode("signup");
         renderAll();
-        updateBiometricStatus();
       }
-      window.setInterval(updateBiometricStatus, 15000);
       window.setInterval(updateShiftClocks, 30000);
     })();
   </script>
