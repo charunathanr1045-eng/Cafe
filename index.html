@@ -1,0 +1,2164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <title>Daybreak — Café Operations</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --ink: #26332e;
+      --muted: #78827b;
+      --line: #e8e9e3;
+      --paper: #fff;
+      --canvas: #f7f7f3;
+      --green: #39684f;
+      --green-dark: #2e583f;
+      --green-pale: #eaf2eb;
+      --orange: #e6a163;
+      --orange-pale: #fbf0e5;
+      --red: #bd6257;
+      --shadow: 0 8px 26px rgba(37, 52, 43, .055);
+      --background-overlay: #f7f7f3d9;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    :root[data-theme="coastal"] {
+      --green: #357382;
+      --green-dark: #285d69;
+      --green-pale: #e8f2f3;
+      --canvas: #f3f8f8;
+      --line: #e1eaeb;
+    }
+    :root[data-theme="terracotta"] {
+      --green: #a45b40;
+      --green-dark: #854832;
+      --green-pale: #f8ece6;
+      --canvas: #faf6f1;
+      --line: #ece3dc;
+    }
+    :root[data-theme="lavender"] {
+      --green: #75628f;
+      --green-dark: #5d4c75;
+      --green-pale: #f0edf5;
+      --canvas: #f7f5fa;
+      --line: #e9e5ef;
+    }
+    :root[data-theme="midnight"] {
+      color-scheme: dark;
+      --ink: #e5ece8;
+      --muted: #a0aea7;
+      --line: #3a4842;
+      --paper: #202b26;
+      --canvas: #131b17;
+      --green: #83b894;
+      --green-dark: #a4d0ae;
+      --green-pale: #293d31;
+      --orange-pale: #493a2b;
+      --shadow: 0 8px 26px rgba(0, 0, 0, .22);
+      --background-overlay: #131b17d9;
+    }
+    :root[data-theme="midnight"] body { color: var(--ink); }
+    :root[data-theme="midnight"] .sidebar,
+    :root[data-theme="midnight"] .topbar,
+    :root[data-theme="midnight"] .mobile-workspace-controls,
+    :root[data-theme="midnight"] .mobile-nav,
+    :root[data-theme="midnight"] .modal,
+    :root[data-theme="midnight"] .btn,
+    :root[data-theme="midnight"] .workspace-select,
+    :root[data-theme="midnight"] .cafe-select,
+    :root[data-theme="midnight"] .theme-select,
+    :root[data-theme="midnight"] .filters select,
+    :root[data-theme="midnight"] .filters input,
+    :root[data-theme="midnight"] .field input,
+    :root[data-theme="midnight"] .field select,
+    :root[data-theme="midnight"] .field textarea,
+    :root[data-theme="midnight"] .map-ctrl {
+      color: var(--ink);
+      background-color: var(--paper);
+      border-color: var(--line);
+    }
+    :root[data-theme="midnight"] .nav button { color: var(--muted); }
+    :root[data-theme="midnight"] .nav button:hover { color: var(--green-dark); background: #29352f; }
+    :root[data-theme="midnight"] .nav button.active { color: var(--green-dark); background: var(--green-pale); }
+    :root[data-theme="midnight"] .cafe-card,
+    :root[data-theme="midnight"] .user-mini,
+    :root[data-theme="midnight"] .custom-row,
+    :root[data-theme="midnight"] .staff-row { border-color: var(--line); }
+    :root[data-theme="midnight"] .avatar { color: #c3d8c8; background: #35483c; }
+    :root[data-theme="midnight"] .metric-icon,
+    :root[data-theme="midnight"] .pay-summary { color: var(--ink); background: #29352f; }
+    :root[data-theme="midnight"] .progress { background: #38443d; }
+    :root[data-theme="midnight"] th { color: var(--muted); background: #29352f; }
+    :root[data-theme="midnight"] td { color: #c4d0c9; border-color: var(--line); }
+    :root[data-theme="midnight"] .attendance-table th:first-child { background: #29352f; }
+    :root[data-theme="midnight"] .attendance-table td:first-child { background: var(--paper); }
+    :root[data-theme="midnight"] .field label { color: #bac8c0; }
+    :root[data-theme="midnight"] .pill { color: #b6dfbf; background: #2b4432; }
+    :root[data-theme="midnight"] .pill.off { color: #b3bdb7; background: #343d38; }
+    :root[data-theme="midnight"] .mark { color: #b6dfbf; background: #2b4432; }
+    :root[data-theme="midnight"] .mark.absent { color: #efb0a7; background: #4a302e; }
+    :root[data-theme="midnight"] .mark.half { color: #e6c58e; background: #493d2d; }
+    :root[data-theme="midnight"] .mark.empty-mark { color: #a0aea7; background: #303a34; }
+    :root[data-theme="midnight"] .map-placeholder { border-color: var(--line); background: #26332c; }
+    :root[data-theme="midnight"] .cafe-label,
+    :root[data-theme="midnight"] .date-today,
+    :root[data-theme="midnight"] .icon-button,
+    :root[data-theme="midnight"] .secondary,
+    :root[data-theme="midnight"] .mobile-nav button { color: var(--muted); }
+    :root[data-theme="midnight"] .modal-close { color: var(--muted); }
+    :root[data-theme="midnight"] .btn.primary { color: #142019; background: var(--green); border-color: var(--green); }
+    :root[data-theme="midnight"] .btn.danger { color: #ffc2b9; border-color: #70443e; background: #402c29; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-size: 14px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { width: 248px; flex: 0 0 248px; padding: 25px 16px 18px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 12px 27px; }
+    .brand-mark { display: grid; place-items: center; width: 39px; height: 39px; flex: 0 0 auto; border-radius: 13px; color: white; background: var(--green); font-size: 20px; overflow: hidden; }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-title { max-width: 154px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: Georgia, serif; font-size: 20px; letter-spacing: -.5px; font-weight: 700; }
+    .brand-sub { color: #909890; font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; margin-top: 2px; }
+    .side-label { padding: 0 12px; color: #a0a79f; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; margin: 8px 0 9px; }
+    .nav { display: grid; gap: 4px; }
+    .nav button { width: 100%; display: flex; gap: 12px; align-items: center; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; color: #69756e; text-align: left; font-weight: 550; }
+    .nav button:hover { color: var(--green); background: #f5f7f3; }
+    .nav button.active { color: var(--green-dark); background: var(--green-pale); font-weight: 700; }
+    .nav-icon { width: 19px; text-align: center; font-size: 17px; }
+    .side-bottom { margin-top: auto; }
+    .cafe-card { margin: 0 2px 12px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; }
+    .cafe-label { color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+    .cafe-select { width: 100%; border: 0; padding: 0; color: var(--ink); font-weight: 700; background: white; outline: 0; }
+    .cafe-status { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 12px; }
+    .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #68a477; margin-right: 6px; }
+    .switch { appearance: none; width: 34px; height: 19px; border-radius: 14px; background: #d7ddd7; position: relative; margin: 0; transition: .2s; }
+    .switch:checked { background: #6a9c77; }
+    .switch:after { content: ""; width: 15px; height: 15px; position: absolute; top: 2px; left: 2px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0002; transition: .2s; }
+    .switch:checked:after { left: 17px; }
+    .user-mini { display: flex; align-items: center; gap: 10px; padding: 14px 10px 0; border-top: 1px solid var(--line); }
+    .avatar { width: 35px; height: 35px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #f2e3d3; color: #7d5942; font-weight: 700; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .user-mini strong { display: block; font-size: 12px; }
+    .user-mini small { color: var(--muted); font-size: 11px; }
+    .main { min-width: 0; flex: 1; }
+    .topbar { height: 72px; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 34px; position: sticky; top: 0; z-index: 4; }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 18px; }
+    .workspace-controls { display: flex; align-items: center; gap: 7px; margin-left: auto; margin-right: 20px; }
+    .workspace-select { min-width: 112px; max-width: 165px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font-size: 11px; }
+    .mobile-workspace-controls { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .date-today { color: #66736b; font-size: 12px; }
+    .icon-button { border: 0; background: transparent; color: #66736b; font-size: 19px; padding: 4px; }
+    .mobile-brand { display: none; }
+    .content { max-width: 1420px; margin: 0 auto; padding: 31px 34px 50px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 23px; }
+    h1 { font-family: Georgia, serif; font-weight: 600; letter-spacing: -.7px; font-size: 29px; margin: 0 0 5px; }
+    .subtitle { color: var(--muted); font-size: 13px; }
+    .cafe-hours { display: inline-flex; align-items: center; gap: 7px; margin-top: 9px; color: var(--green-dark); font-size: 11px; font-weight: 650; }
+    .cafe-hours i { width: 21px; height: 21px; display: grid; place-items: center; border-radius: 7px; background: var(--green-pale); font-style: normal; }
+    .heading-actions { display: flex; gap: 9px; align-items: center; }
+    .btn { border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; background: white; color: #536159; font-weight: 650; font-size: 12px; }
+    .btn:hover { border-color: #b6c4b8; }
+    .btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+    .btn.primary { color: white; background: var(--green); border-color: var(--green); }
+    .btn.primary:hover { background: var(--green-dark); }
+    .btn.small { padding: 7px 10px; font-size: 11px; }
+    .btn.danger { color: #a8463d; border-color: #edc9c4; background: #fff8f7; }
+    .btn.danger:hover { background: #fceae7; }
+    .role-custom[hidden] { display: none; }
+    .biometric-details { margin-top: 12px; color: var(--muted); font-size: 11px; }
+    .biometric-details summary { color: var(--green); cursor: pointer; font-weight: 700; }
+    .biometric-message { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+    .biometric-audit { max-height: 180px; overflow: auto; margin-top: 12px; font-size: 11px; }
+    .biometric-audit:empty { display: none; }
+    .biometric-audit-item { border-top: 1px solid var(--line); padding: 8px 0; }
+    .biometric-audit-item strong { display: block; color: var(--ink); margin-bottom: 3px; }
+    :root[data-theme="midnight"] .biometric-audit-item { border-color: var(--line); }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
+    .metric, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .metric { padding: 18px 19px; }
+    .metric-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
+    .metric-icon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: #f1f5f0; color: var(--green); font-size: 15px; }
+    .metric-value { font-family: Georgia, serif; font-size: 27px; margin-top: 14px; letter-spacing: -.5px; }
+    .metric-foot { color: #88938b; font-size: 11px; margin-top: 4px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(290px, .9fr); gap: 16px; }
+    .panel { padding: 19px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .panel-title { font-weight: 700; font-size: 14px; }
+    .panel-note { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .text-link { color: var(--green); border: 0; background: transparent; font-size: 11px; font-weight: 700; }
+    .staff-list { display: grid; }
+    .staff-row { display: flex; align-items: center; gap: 11px; border-top: 1px solid #f0f1ed; padding: 12px 0; }
+    .staff-row:first-child { border-top: 0; padding-top: 2px; }
+    .staff-info { min-width: 0; flex: 1; }
+    .staff-info strong { display: block; font-size: 12px; }
+    .staff-info small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .pill { white-space: nowrap; border-radius: 20px; padding: 5px 8px; font-size: 10px; font-weight: 700; color: #477954; background: #edf5ed; }
+    .pill.off { color: #79837d; background: #f1f2ef; }
+    .shift-detail { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; white-space: nowrap; }
+    .attendance-progress { margin: 7px 0 18px; }
+    .progress-head { display: flex; justify-content: space-between; color: #66736b; font-size: 11px; margin-bottom: 7px; }
+    .progress { height: 7px; border-radius: 6px; background: #edf0eb; overflow: hidden; }
+    .progress > i { display: block; height: 100%; border-radius: inherit; background: #70977a; }
+    .pay-summary { background: #f5f7f2; border-radius: 10px; padding: 15px; margin-top: 14px; }
+    .pay-summary small { color: var(--muted); }
+    .pay-summary strong { display: block; font-family: Georgia, serif; font-size: 24px; margin-top: 4px; }
+    .pay-summary .btn { margin-top: 12px; background: white; }
+    .table-panel { padding: 0; overflow: hidden; }
+    .table-head { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .filters { display: flex; gap: 8px; }
+    .filters select, .filters input, .field input, .field select, .field textarea { border: 1px solid #e1e5df; border-radius: 7px; background: white; padding: 9px 10px; color: var(--ink); outline: none; }
+    .filters select:focus, .field input:focus, .field select:focus, .field textarea:focus { border-color: #85a88b; box-shadow: 0 0 0 3px #70977a1c; }
+    .filters select { font-size: 11px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 660px; }
+    th { text-align: left; text-transform: uppercase; letter-spacing: .7px; color: #89928b; font-size: 10px; font-weight: 700; background: #fafbf9; padding: 11px 18px; }
+    td { padding: 13px 18px; border-top: 1px solid #eff0ec; color: #536159; font-size: 12px; }
+    td strong { color: var(--ink); }
+    .person-cell { display: flex; align-items: center; gap: 9px; min-width: 150px; }
+    .person-cell .avatar { width: 31px; height: 31px; font-size: 11px; }
+    .secondary { color: var(--muted); }
+    .actions-cell { display: flex; gap: 6px; }
+    .empty { color: var(--muted); padding: 28px; text-align: center; }
+    .attendance-legend { display: flex; gap: 14px; align-items: center; color: var(--muted); font-size: 11px; }
+    .legend-item { display: flex; gap: 5px; align-items: center; }
+    .mark { display: inline-grid; place-items: center; min-width: 29px; min-height: 25px; padding: 2px 5px; border-radius: 6px; color: #477954; background: #edf5ed; font-size: 10px; font-weight: 800; border: 0; }
+    .mark.absent { color: #b76055; background: #fbefed; }
+    .mark.half { color: #a77532; background: #faf3e6; }
+    .mark.empty-mark { color: #a8afa8; background: #f4f5f2; }
+    .attendance-table { min-width: 900px; }
+    .attendance-table th, .attendance-table td { padding: 9px 7px; text-align: center; }
+    .attendance-table th:first-child, .attendance-table td:first-child { text-align: left; padding-left: 18px; position: sticky; left: 0; background: white; z-index: 1; }
+    .attendance-table th:first-child { background: #fafbf9; z-index: 2; }
+    .attendance-table td:first-child { min-width: 164px; }
+    .attendance-table .person-cell { min-width: 0; }
+    .att-count { color: #8a938c; font-size: 10px; display: block; }
+    .payroll-total { color: var(--green); font-weight: 700; }
+    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .settings-card { padding: 22px; }
+    .settings-card h2 { font-size: 15px; margin: 0 0 5px; }
+    .settings-card > p { font-size: 12px; color: var(--muted); margin: 0 0 20px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field { display: grid; gap: 6px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #69756e; font-size: 11px; font-weight: 650; }
+    .field input, .field select, .field textarea { width: 100%; font-size: 12px; }
+    .time-fields { display: grid; grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr) minmax(0, .9fr); gap: 5px; align-items: center; }
+    .time-fields select { min-width: 0; padding: 9px 5px; text-align: center; }
+    .theme-select { width: auto; min-width: 142px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); font-size: 11px; }
+    .theme-swatches { display: flex; gap: 5px; align-items: center; margin-top: 6px; }
+    .theme-swatches i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+    .field textarea { min-height: 72px; resize: vertical; }
+    .form-actions { display: flex; justify-content: flex-end; margin-top: 17px; }
+    .photo-row { display: flex; align-items: center; gap: 13px; margin-bottom: 17px; }
+    .photo-row .avatar { width: 54px; height: 54px; font-size: 17px; }
+    .photo-row input { display: none; }
+    .upload-label { cursor: pointer; color: var(--green); font-size: 11px; font-weight: 700; }
+    .branch-list { display: grid; gap: 8px; margin: 13px 0; }
+    .branch-item { display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+    .branch-item span:first-child { flex: 1; }
+    .map-placeholder { height: 190px; border-radius: 9px; border: 1px solid #dfe7dd; overflow: hidden; position: relative; background: #e8eee5; }
+    #locationMap { padding: 0; display: block; cursor: crosshair; }
+    .map-wrap { position: relative; }
+    .map-ctrl { position: absolute; z-index: 2; right: 9px; bottom: 9px; border: 0; border-radius: 6px; padding: 7px 9px; background: white; color: var(--green); font-size: 10px; font-weight: 700; box-shadow: 0 1px 5px #0002; }
+    .map-caption { color: var(--muted); font-size: 10px; margin-top: 7px; }
+    .custom-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 0; border-top: 1px solid #eff0ec; }
+    .custom-row strong { display: block; font-size: 12px; }
+    .custom-row small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .file-input { display: none; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 20; padding: 12px 16px; color: white; background: #304d3a; border-radius: 9px; box-shadow: var(--shadow); transform: translateY(15px); opacity: 0; pointer-events: none; transition: .2s; font-size: 12px; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .modal-backdrop { display: none; position: fixed; z-index: 10; inset: 0; background: #1d292466; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(520px, 100%); max-height: 90vh; overflow-y: auto; padding: 22px; background: white; border-radius: 14px; box-shadow: 0 20px 70px #0003; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+    .modal-head h2 { margin: 0; font-family: Georgia, serif; font-size: 21px; }
+    .modal-close { border: 0; background: transparent; font-size: 20px; color: var(--muted); }
+    .modal .form-actions { gap: 8px; }
+    .mobile-nav { display: none; }
+    .toast.error { background: #9c463e; }
+    .sync-status { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .sync-status.error { color: var(--red); }
+    .workspace-gate { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 18px; background: var(--canvas); }
+    .workspace-gate[hidden] { display: none; }
+    .workspace-gate-card { width: min(440px, 100%); padding: 26px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
+    .workspace-gate-card h1 { margin: 0 0 8px; font-size: 24px; }
+    .workspace-gate-card p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .workspace-gate-card label { display: block; margin: 18px 0 6px; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .workspace-gate-card input { width: 100%; }
+    .workspace-gate-card .btn { width: 100%; margin-top: 12px; }
+    #workspaceGateStatus { min-height: 18px; margin-bottom: 0; color: var(--red); }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 4px; background: var(--canvas); border-radius: 9px; }
+    .auth-tabs button { border: 0; border-radius: 7px; padding: 9px; color: var(--muted); background: transparent; font: inherit; font-size: 12px; cursor: pointer; }
+    .auth-tabs button.active { color: var(--ink); background: var(--paper); box-shadow: var(--shadow); font-weight: 700; }
+    .auth-form .field { margin-top: 12px; }
+    @media (max-width: 1050px) {
+      .sidebar { width: 218px; flex-basis: 218px; }
+      .content { padding-left: 23px; padding-right: 23px; }
+      .topbar { padding: 0 23px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .app { display: block; padding-bottom: 66px; }
+      .sidebar { display: none; }
+      .topbar { height: 60px; padding: 0 17px; }
+      .mobile-brand { display: flex; min-width: 0; align-items: center; gap: 8px; font-weight: 700; font-family: Georgia, serif; font-size: 17px; }
+      .mobile-cafe-name { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .mobile-brand .brand-mark { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
+      .crumb, .date-today { display: none; }
+      .workspace-controls { display: none; }
+      .mobile-workspace-controls { display: flex; gap: 8px; padding: 8px 15px; background: white; border-bottom: 1px solid var(--line); }
+      .mobile-workspace-controls .workspace-select { flex: 1; min-width: 0; max-width: none; }
+      .top-actions { gap: 10px; }
+      .qr-label { display: none; }
+      .content { padding: 23px 15px 32px; }
+      .page-heading { align-items: flex-start; flex-direction: column; margin-bottom: 18px; gap: 14px; }
+      h1 { font-size: 26px; }
+      .heading-actions { width: 100%; }
+      .heading-actions .btn { flex: 1; }
+      .metrics { gap: 9px; }
+      .metric { padding: 14px; }
+      .metric-value { font-size: 23px; margin-top: 11px; }
+      .metric-icon { width: 26px; height: 26px; }
+      .dashboard-grid, .settings-grid { grid-template-columns: 1fr; }
+      .panel { padding: 15px; }
+      .table-head { align-items: flex-start; flex-direction: column; padding: 15px; }
+      .filters { width: 100%; }
+      .filters select { flex: 1; min-width: 0; }
+      .attendance-legend { gap: 8px; flex-wrap: wrap; }
+      .settings-card { padding: 17px; }
+      .mobile-nav { position: fixed; z-index: 5; bottom: 0; left: 0; right: 0; height: 62px; display: flex; justify-content: space-around; background: #fff; border-top: 1px solid var(--line); padding: 4px 5px max(4px, env(safe-area-inset-bottom)); }
+      .mobile-nav button { flex: 1; min-width: 0; border: 0; background: transparent; color: #7b867e; font-size: 8px; display: grid; justify-items: center; align-content: center; gap: 3px; }
+      .mobile-nav button span:first-child { font-size: 17px; }
+      .mobile-nav button.active { color: var(--green); font-weight: 750; }
+    }
+    @media (max-width: 390px) {
+      .metric { padding: 11px; }
+      .metric-top { font-size: 10px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .time-fields { grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr) minmax(0, .8fr); gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark" id="desktopBrandMark">☕</div><div><div class="brand-title" id="desktopCafeName">daybreak</div><div class="brand-sub">café operations</div></div></div>
+      <div class="side-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-page="overview"><span class="nav-icon">⌂</span>Overview</button>
+        <button data-page="staff"><span class="nav-icon">♙</span>Staff</button>
+        <button data-page="attendance"><span class="nav-icon">▦</span>Attendance</button>
+        <button data-page="payroll"><span class="nav-icon">₹</span>Payroll</button>
+        <button data-page="owner"><span class="nav-icon">◎</span>Owner</button>
+        <button data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="side-bottom">
+        <div class="cafe-card">
+          <div class="cafe-label">Active café</div>
+          <select class="cafe-select" id="cafeSwitcher" aria-label="Select café branch"></select>
+          <div class="cafe-status"><span id="cafeStatusLabel"><i class="status-dot"></i>Live &amp; active</span><input id="cafeActive" class="switch" type="checkbox" checked aria-label="Set café active"></div>
+        </div>
+        <div class="user-mini"><div class="avatar" id="sideAvatar">A</div><div><strong id="sideOwner">Alex Morgan</strong><small>Owner account</small></div></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark" id="mobileBrandMark">☕</span><span class="mobile-cafe-name" id="mobileCafeName">daybreak</span></div>
+        <div class="crumb">Workspace <span style="padding:0 6px;color:#c1c7c1">/</span><span id="crumbPage">Overview</span></div>
+        <div class="workspace-controls">
+          <label class="sr-only" for="workspaceBranchSelect">Workspace branch</label><select class="workspace-select" id="workspaceBranchSelect" aria-label="Workspace branch"></select>
+          <label class="sr-only" for="workspaceLanguageSelect">Workspace language</label><select class="workspace-select" id="workspaceLanguageSelect" aria-label="Workspace language"><option>English</option><option>हिन्दी</option><option>ಕನ್ನಡ</option><option>Español</option><option>Français</option><option>العربية</option><option>中文</option><option>বাংলা</option><option>Português</option></select>
+        </div>
+        <div class="top-actions"><span class="date-today" id="todayText"></span><span class="sync-status" id="workspaceSyncStatus" hidden></span><button class="btn small" id="workspaceLogout" hidden>Sign out</button><button class="btn small" id="qrButton">▦ <span class="qr-label">View on mobile</span></button><button class="icon-button" title="Notifications" aria-label="Notifications">♧</button><button class="avatar" id="topAvatar" aria-label="Open owner profile" style="border:0"></button></div>
+      </header>
+      <div class="mobile-workspace-controls">
+        <label class="sr-only" for="mobileBranchSelect">Workspace branch</label><select class="workspace-select" id="mobileBranchSelect" aria-label="Workspace branch"></select>
+        <label class="sr-only" for="mobileLanguageSelect">Workspace language</label><select class="workspace-select" id="mobileLanguageSelect" aria-label="Workspace language"><option>English</option><option>हिन्दी</option><option>ಕನ್ನಡ</option><option>Español</option><option>Français</option><option>العربية</option><option>中文</option><option>বাংলা</option><option>Português</option></select>
+      </div>
+      <div class="content">
+        <section class="view active" id="view-overview">
+          <div class="page-heading"><div><h1>Good morning, <span id="greetingName">Alex</span> ☀</h1><div class="subtitle">Here’s what’s happening at your café today.</div><div class="cafe-hours"><i>◷</i><span id="dashboardHours"></span></div></div><div class="heading-actions"><button class="btn" id="overviewDate"></button><button class="btn primary" data-go="staff">＋ Add staff</button></div></div>
+          <div class="metrics">
+            <article class="metric"><div class="metric-top">Team members <span class="metric-icon">♙</span></div><div class="metric-value" id="metricStaff">0</div><div class="metric-foot">Active staff profiles</div></article>
+            <article class="metric"><div class="metric-top">On shift today <span class="metric-icon">◷</span></div><div class="metric-value" id="metricShift">0 <span style="font:12px system-ui;color:#879189">/ 0</span></div><div class="metric-foot">Currently working</div></article>
+            <article class="metric"><div class="metric-top">Hours this month <span class="metric-icon">◴</span></div><div class="metric-value" id="metricHours">0h</div><div class="metric-foot">Tracked across your team</div></article>
+            <article class="metric"><div class="metric-top">Est. payroll <span class="metric-icon">₹</span></div><div class="metric-value" id="metricPayroll">₹0</div><div class="metric-foot">Current month estimate</div></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel"><div class="panel-head"><div><div class="panel-title">Today’s team</div><div class="panel-note" id="todayStaffNote">Live shift status</div></div><button class="text-link" data-go="staff">Manage team →</button></div><div class="staff-list" id="dashboardStaff"></div></section>
+            <section class="panel"><div class="panel-head"><div><div class="panel-title">This month</div><div class="panel-note">Attendance &amp; payroll snapshot</div></div><span class="pill" id="monthLabel"></span></div><div id="attendanceProgress"></div><div class="pay-summary"><small>Estimated payroll total</small><strong id="dashboardPayroll">₹0</strong><button class="btn small" data-go="payroll">View payroll details →</button></div></section>
+          </div>
+        </section>
+        <section class="view" id="view-staff">
+          <div class="page-heading"><div><h1>Your team</h1><div class="subtitle">Manage staff profiles, pay details, and shift status.</div></div><div class="heading-actions"><button class="btn primary" id="addStaffBtn">＋ Add staff member</button></div></div>
+          <section class="panel table-panel"><div class="table-head"><div><div class="panel-title">Staff directory</div><div class="panel-note" id="staffCountNote"></div></div><div class="filters"><select id="staffFilter"><option value="all">All staff</option><option value="on">On shift</option><option value="off">Off shift</option></select></div></div><div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Role</th><th>Account number</th><th>Pay type</th><th>Rate</th><th>Hours this month</th><th>Status</th><th>Biometric</th><th>Actions</th></tr></thead><tbody id="staffTable"></tbody></table></div></section>
+        </section>
+        <section class="view" id="view-attendance">
+          <div class="page-heading"><div><h1>Attendance</h1><div class="subtitle">Review monthly attendance and update records when needed.</div></div><div class="heading-actions"><button class="btn" id="todayAttendance">Mark today present</button></div></div>
+          <section class="panel settings-card" style="margin-bottom:16px" aria-labelledby="biometricTitle">
+            <div class="panel-head"><div><div class="panel-title" id="biometricTitle">Fingerprint machine</div><div class="panel-note">Secure device connection and attendance controls</div></div><span class="pill off" id="biometricStatusPill">Checking connection…</span></div>
+            <p class="biometric-message" id="biometricStatusMessage" role="status">Checking the local biometric connector.</p>
+            <div class="form-grid">
+              <div class="field"><label for="biometricAdminToken">Administrator API token</label><input id="biometricAdminToken" type="password" autocomplete="off" placeholder="Not saved in this browser"></div>
+              <div class="field" style="align-content:end"><button class="btn primary" type="button" id="authorizeBiometric">Authorize enrollment and corrections</button></div>
+            </div>
+            <details class="biometric-details"><summary>Connection setup instructions</summary><ol><li>Install the machine maker’s local connector and keep fingerprint enrollment and matching on the device.</li><li>Configure the connector to provide authenticated <code>/health</code>, <code>/enroll</code>, and <code>/unenroll</code> endpoints and sign scan events to this server.</li><li>Set the API secrets and café timezone on the server, then open this page through its local HTTPS or localhost address.</li><li>Enter the administrator token above to enroll staff and correct records. The token stays in memory only.</li></ol><p>This website never accepts fingerprint images or templates. A model-specific connector is required before scans can be used; device integration is not included in this file.</p></details>
+            <form id="attendanceCorrectionForm" hidden>
+              <div class="panel-head" style="margin-top:16px"><div><div class="panel-title">Correct biometric attendance</div><div class="panel-note">A reason and administrator authorization are required; every correction is audited. Time inputs use this computer's time zone; set it to the café time zone.</div></div></div>
+              <div class="form-grid">
+                <div class="field"><label for="correctionStaff">Staff member</label><select id="correctionStaff" required></select></div>
+                <div class="field"><label for="correctionDate">Date</label><input id="correctionDate" type="date" required></div>
+                <div class="field"><label for="correctionStatus">Attendance status</label><select id="correctionStatus"><option value="P">Present</option><option value="A">Absent</option><option value="H">Half Day</option><option value="">Unmarked</option></select></div>
+                <div class="field"><label for="correctionCheckIn">Check-in time</label><input id="correctionCheckIn" type="datetime-local"></div>
+                <div class="field"><label for="correctionCheckOut">Check-out time</label><input id="correctionCheckOut" type="datetime-local"></div>
+                <div class="field full"><label for="correctionReason">Reason for correction</label><input id="correctionReason" maxlength="500" required></div>
+              </div>
+              <div class="form-actions"><button class="btn primary">Save audited correction</button></div>
+            </form>
+            <div class="biometric-audit" id="biometricAudit" aria-live="polite"></div>
+          </section>
+          <section class="panel table-panel"><div class="table-head"><div><div class="panel-title">Monthly attendance sheet</div><div class="panel-note">Select a day’s mark to cycle through Present, Absent, Half Day, and unmarked.</div></div><div class="filters"><select id="attendanceMonth" aria-label="Attendance month"></select></div></div><div class="table-head" style="padding-top:0"><div class="attendance-legend"><span class="legend-item"><i class="mark">P</i> Present</span><span class="legend-item"><i class="mark absent">A</i> Absent</span><span class="legend-item"><i class="mark half">½</i> Half Day</span></div><span class="secondary" style="font-size:10px">Authorized owner edits</span></div><div class="table-wrap"><table class="attendance-table"><thead id="attendanceHead"></thead><tbody id="attendanceBody"></tbody></table></div></section>
+        </section>
+        <section class="view" id="view-payroll">
+          <div class="page-heading"><div><h1>Payroll</h1><div class="subtitle">Monthly estimates based on pay type, attendance, and hours worked.</div></div><div class="heading-actions"><span class="btn" id="payrollMonthLabel"></span><button class="btn primary" id="exportPayroll">↓ Export summary</button></div></div>
+          <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr))"><article class="metric"><div class="metric-top">Estimated payroll <span class="metric-icon">₹</span></div><div class="metric-value" id="payrollTotal">₹0</div><div class="metric-foot">For current month</div></article><article class="metric"><div class="metric-top">Staff payable <span class="metric-icon">♙</span></div><div class="metric-value" id="payableCount">0</div><div class="metric-foot">Team members with pay due</div></article><article class="metric"><div class="metric-top">Total hours <span class="metric-icon">◷</span></div><div class="metric-value" id="payrollHours">0h</div><div class="metric-foot">Attendance-adjusted hours</div></article></div>
+          <section class="panel table-panel"><div class="table-head"><div><div class="panel-title">Pay breakdown</div><div class="panel-note">Monthly staff receive their full monthly rate; hourly and daily pay reflect attendance.</div></div></div><div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Pay type</th><th>Rate</th><th>Present days</th><th>Hours worked</th><th>Estimated pay</th></tr></thead><tbody id="payrollTable"></tbody></table></div></section>
+          <p class="map-caption">Estimates are for planning only. Verify bank details and attendance before making transfers.</p>
+        </section>
+        <section class="view" id="view-owner">
+          <div class="page-heading"><div><h1>Owner profile</h1><div class="subtitle">Manage your personal information and account details.</div></div></div>
+          <div class="settings-grid" style="grid-template-columns:minmax(0, 680px)">
+            <section class="panel settings-card"><h2>Personal details</h2><p>Your profile is used for café owner contact and account information.</p><div class="photo-row"><div class="avatar" id="ownerAvatar">A</div><div><label class="upload-label" for="ownerPhoto">Upload a profile photo</label><input id="ownerPhoto" type="file" accept="image/*"><div class="map-caption">JPG or PNG</div></div></div><form id="ownerForm"><div class="form-grid"><div class="field full"><label for="ownerName">Full name</label><input id="ownerName" required></div><div class="field"><label for="ownerPhone">Mobile number</label><input id="ownerPhone" type="tel"></div><div class="field"><label for="ownerEmail">Email address</label><input id="ownerEmail" type="email"></div></div><div class="form-actions"><button class="btn primary">Save owner profile</button></div></form></section>
+          </div>
+        </section>
+        <section class="view" id="view-settings">
+          <div class="page-heading"><div><h1>Settings</h1><div class="subtitle">Your owner profile, café details, and workspace preferences.</div></div></div>
+          <div class="settings-grid">
+            <section class="panel settings-card"><h2>Café information</h2><p>Update your café identity and contact information anytime.</p><div class="photo-row"><div class="avatar" id="cafeLogo" style="border-radius:12px">☕</div><div><label class="upload-label" for="cafePhoto">Change café logo</label><input id="cafePhoto" type="file" accept="image/*"><div class="map-caption">Square image recommended</div></div></div><form id="cafeForm"><div class="form-grid"><div class="field full"><label for="cafeName">Café name</label><input id="cafeName" required></div><div class="field"><label for="cafePhone">Café mobile number</label><input id="cafePhone" type="tel"></div><div class="field"><label for="cafeEmail">Café email</label><input id="cafeEmail" type="email"></div><div class="field"><label for="cafeOpenHour">Opens at</label><div class="time-fields"><select id="cafeOpenHour" aria-label="Opening hour"></select><span>:</span><select id="cafeOpenMinute" aria-label="Opening minute"></select><select id="cafeOpenPeriod" aria-label="Opening AM or PM"><option>AM</option><option>PM</option></select></div></div><div class="field"><label for="cafeCloseHour">Closes at</label><div class="time-fields"><select id="cafeCloseHour" aria-label="Closing hour"></select><span>:</span><select id="cafeCloseMinute" aria-label="Closing minute"></select><select id="cafeClosePeriod" aria-label="Closing AM or PM"><option>AM</option><option>PM</option></select></div></div><div class="field full"><label for="taxAddress">Tax address</label><textarea id="taxAddress"></textarea></div><div class="field full"><label>Live location</label><div class="map-wrap"><div class="map-placeholder" id="locationMap" aria-label="Interactive map; click to select café location"></div><button class="map-ctrl" type="button" id="locateBtn">◎ Use my location</button></div><div class="map-caption" id="locationCaption">Click the map or use your device location to set the café’s position.</div></div></div><div class="form-actions"><button class="btn primary">Save café details</button></div></form></section>
+            <section class="panel settings-card"><h2>Café branches</h2><p>Manage locations and whether each branch is currently active.</p><div class="field"><label for="branchName">Add a branch</label><div style="display:flex;gap:8px"><input id="branchName" placeholder="e.g. Riverside" style="flex:1"><button class="btn primary" id="addBranchBtn">Add</button></div></div><div class="branch-list" id="branchList"></div></section>
+            <section class="panel settings-card"><h2>Workspace preferences</h2><p>Make Daybreak feel right for your team.</p><div class="custom-row"><div><strong>Workspace design</strong><small>Choose an accent palette for your workspace</small><div class="theme-swatches" aria-hidden="true"><i style="background:#39684f"></i><i style="background:#357382"></i><i style="background:#a45b40"></i><i style="background:#75628f"></i><i style="background:#131b17"></i></div></div><select id="themeSelect" class="theme-select" aria-label="Workspace design"><option value="garden">Garden</option><option value="coastal">Coastal</option><option value="terracotta">Terracotta</option><option value="lavender">Lavender</option><option value="midnight">Midnight</option></select></div><div class="custom-row"><div><strong>Language</strong><small>Choose your display language</small></div><select id="languageSelect" class="filters" style="padding:8px;border:1px solid var(--line);border-radius:7px"><option>English</option><option>हिन्दी</option><option>ಕನ್ನಡ</option><option>Español</option><option>Français</option><option>العربية</option><option>中文</option><option>বাংলা</option><option>Português</option></select></div><div class="custom-row"><div><strong>Background photo</strong><small>Customize the dashboard backdrop</small></div><label class="btn small" for="backgroundPhoto">Choose photo</label><input class="file-input" id="backgroundPhoto" type="file" accept="image/*"></div><div class="custom-row"><div><strong>Reset background</strong><small>Return to the default light canvas</small></div><button class="btn small" id="resetBackground">Reset</button></div></section>
+            <section class="panel settings-card"><h2>Local workspace data</h2><p>Data is kept separately for each signed-in account in this browser. Export a JSON backup before changing devices.</p><p id="storageStatus" class="panel-note" role="status">Sign in to manage your personal workspace data.</p><div class="custom-row"><div><strong>Backup and restore</strong><small>Backups include the current user's ID and email. Full bank account details are not saved.</small></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="exportWorkspaceData" disabled>Export JSON</button><label class="btn small" id="importWorkspaceLabel" for="importWorkspaceData">Import JSON</label><input class="file-input" id="importWorkspaceData" type="file" accept="application/json,.json" disabled><button class="btn small" id="migrateLegacyData" hidden>Claim old browser data</button><button class="btn small danger" id="clearWorkspaceData" disabled>Clear my data</button></div></div></section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="active" data-page="overview"><span>⌂</span>Home</button><button data-page="staff"><span>♙</span>Staff</button><button data-page="attendance"><span>▦</span>Attendance</button><button data-page="payroll"><span>₹</span>Payroll</button><button data-page="owner"><span>◎</span>Owner</button><button data-page="settings"><span>⚙</span>Settings</button>
+  </nav>
+  <div class="modal-backdrop" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal"><div class="modal-head"><h2 id="modalTitle">Add staff member</h2><button class="modal-close" id="closeModal" aria-label="Close">×</button></div>
+      <form id="staffForm"><input type="hidden" id="staffId"><div class="form-grid">
+        <div class="field"><label for="staffName">Full name *</label><input id="staffName" required></div>
+        <div class="field"><label for="staffPhone">Mobile number</label><input id="staffPhone" type="tel"></div>
+        <div class="field"><label for="staffRole">Role</label><select id="staffRole"><option value="">Select a role</option><option>Barista</option><option>Head barista</option><option>Shift lead</option><option>Café manager</option><option>Cashier</option><option>Chef</option><option>Kitchen assistant</option><option>Server</option><option>Cleaner</option><option value="other">Other</option></select></div>
+        <div class="field role-custom" id="customRoleField" hidden><label for="staffCustomRole">Custom role</label><input id="staffCustomRole" placeholder="Enter role"></div>
+        <div class="field"><label for="staffPayType">Pay type</label><select id="staffPayType"><option value="monthly">Monthly</option><option value="hourly">Hourly</option><option value="daily">Daily</option></select></div>
+        <div class="field"><label for="staffRate">Pay rate</label><input id="staffRate" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label for="staffAccountNumber">Bank account number</label><input id="staffAccountNumber" type="text" autocomplete="off" placeholder="Account number / IBAN"></div>
+        <div class="field"><label for="staffHours">Hours this month</label><input id="staffHours" type="number" min="0" step="0.25"></div>
+        <div class="field"><label for="staffStatus">Current status</label><select id="staffStatus"><option value="off">Off shift</option><option value="on">On shift</option></select></div>
+      </div><div class="form-actions"><button type="button" class="btn" id="cancelStaff">Cancel</button><button class="btn primary">Save staff member</button></div></form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+      <div class="modal" style="max-width:390px;text-align:center"><div class="modal-head"><h2 id="qrTitle">Open Daybreak on your phone</h2><button class="modal-close" id="closeQr" aria-label="Close">×</button></div><p id="qrStatus" class="subtitle">Scan this code with your phone camera to open the website.</p><div id="qrCanvas" style="display:grid;place-items:center;margin:18px auto;min-height:180px"></div><a id="mobileLink" class="text-link" target="_blank" rel="noopener"></a><div class="form-actions" style="justify-content:center"><button class="btn" id="copyMobileLink">Copy website link</button><button class="btn primary" id="closeQrButton">Done</button></div></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="workspace-gate" id="workspaceGate" hidden>
+    <div class="workspace-gate-card">
+      <h1 id="workspaceGateTitle">Create your café account</h1>
+      <p>Register to start a private café workspace. Your account is available on devices connected to this website.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Account options">
+        <button class="active" id="showSignup" type="button" role="tab" aria-selected="true">Create account</button>
+        <button id="showLogin" type="button" role="tab" aria-selected="false">Sign in</button>
+      </div>
+      <form class="auth-form" id="workspaceSignupForm">
+        <div class="field"><label for="signupName">Your full name</label><input id="signupName" maxlength="100" autocomplete="name" required></div>
+        <div class="field"><label for="signupCafeName">Café name</label><input id="signupCafeName" maxlength="120" autocomplete="organization" required></div>
+        <div class="field"><label for="signupEmail">Email address</label><input id="signupEmail" type="email" maxlength="254" autocomplete="email" required></div>
+        <div class="field"><label for="signupPassword">Password (at least 12 characters)</label><input id="signupPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+        <button class="btn primary" id="workspaceSignupButton">Create my account</button>
+      </form>
+      <form class="auth-form" id="workspaceLoginForm" hidden>
+        <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" maxlength="254" autocomplete="email" required></div>
+        <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" maxlength="128" autocomplete="current-password" required></div>
+        <button class="btn primary" id="workspaceLoginButton">Sign in</button>
+      </form>
+      <p id="workspaceGateStatus" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/storageService.js"></script>
+  <script>
+    (function () {
+      const today = new Date();
+      const monthKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
+      const seed = {
+        owner: { name: "Alex Morgan", phone: "+91 00000 00001", email: "alex@daybreak.cafe", photo: "" },
+        cafe: { name: "Daybreak Café", phone: "+91 00000 00002", email: "hello@daybreak.cafe", address: "India", location: "", logo: "", active: true, openTime: "07:00 AM", closeTime: "09:00 PM" },
+        branches: [{ name: "Downtown", active: true }, { name: "Riverside", active: true }],
+        currentBranch: "Downtown",
+        staff: [
+          { id: "s1", name: "Maya Chen", phone: "+91 00000 00003", role: "Head barista", payType: "monthly", rate: 32000, accountNumber: "•••• 2048", hours: 128, status: "on", since: "08:02" },
+          { id: "s2", name: "Noah Williams", phone: "+91 00000 00004", role: "Barista", payType: "hourly", rate: 180, accountNumber: "•••• 7713", hours: 112, status: "on", since: "08:18" },
+          { id: "s3", name: "Sofia Patel", phone: "+91 00000 00005", role: "Shift lead", payType: "monthly", rate: 28500, accountNumber: "•••• 3905", hours: 120, status: "off", since: "" },
+          { id: "s4", name: "Ethan Brooks", phone: "+91 00000 00006", role: "Kitchen assistant", payType: "daily", rate: 1100, accountNumber: "•••• 8162", hours: 96, status: "off", since: "" }
+        ],
+        attendance: {}, language: "English", background: "", theme: "garden"
+      };
+      let state = loadState();
+      let backendEnabled = window.location.protocol === "http:" || window.location.protocol === "https:";
+      let backendAvailabilityMessage = "";
+      let backendReady = false;
+      let backendRevision = 0;
+      let backendPendingSnapshot = "";
+      let backendSaveTimer = 0;
+      let backendSaving = false;
+      let backendPolling = false;
+      let toastTimer;
+      let locationMap = null;
+      let locationMarker = null;
+      let biometricAdminToken = "";
+      let biometricStatus = { online: false, message: "Checking the local biometric connector." };
+      let biometricEnrollments = new Set();
+      let biometricRecords = [];
+      let biometricMonthlyHours = {};
+      const originalTextNodes = new WeakMap();
+      const originalAttributes = new WeakMap();
+      const localeCodes = { English: "en", Hindi: "hi", Español: "es", Français: "fr", العربية: "ar", 中文: "zh", বাংলা: "bn", Português: "pt", "ಕನ್ನಡ": "kn" };
+      const translationRows = [
+        ["Workspace","कार्यक्षेत्र","Espacio de trabajo","Espace de travail","مساحة العمل","工作区","কর্মক্ষেত্র","Espaço de trabalho"],
+        ["Overview","अवलोकन","Resumen","Aperçu","نظرة عامة","概览","সারসংক্ষেপ","Visão geral"],
+        ["Staff","कर्मचारी","Personal","Équipe","الموظفون","员工","কর্মী","Equipe"],
+        ["Attendance","उपस्थिति","Asistencia","Présence","الحضور","考勤","উপস্থিতি","Presença"],
+        ["Payroll","वेतन","Nómina","Paie","الرواتب","工资","বেতন","Folha de pagamento"],
+        ["Settings","सेटिंग्स","Configuración","Paramètres","الإعدادات","设置","সেটিংস","Configurações"],
+        ["Owner","मालिक","Propietario","Propriétaire","المالك","业主","মালিক","Proprietário"],
+        ["Home","होम","Inicio","Accueil","الرئيسية","主页","হোম","Início"],
+        ["Owner profile","मालिक की प्रोफ़ाइल","Perfil del propietario","Profil du propriétaire","ملف المالك","业主资料","মালিকের প্রোফাইল","Perfil do proprietário"],
+        ["Personal details","व्यक्तिगत विवरण","Datos personales","Informations personnelles","البيانات الشخصية","个人信息","ব্যক্তিগত বিবরণ","Dados pessoais"],
+        ["Manage your personal information and account details.","अपनी व्यक्तिगत जानकारी और खाता विवरण प्रबंधित करें।","Administra tu información personal y los datos de tu cuenta.","Gérez vos informations personnelles et les détails de votre compte.","إدارة معلوماتك الشخصية وتفاصيل حسابك.","管理您的个人信息和账户资料。","আপনার ব্যক্তিগত তথ্য ও অ্যাকাউন্টের বিবরণ পরিচালনা করুন।","Gerencie suas informações pessoais e os dados da conta."],
+        ["Full name","पूरा नाम","Nombre completo","Nom complet","الاسم الكامل","全名","পুরো নাম","Nome completo"],
+        ["Mobile number","मोबाइल नंबर","Número de móvil","Numéro de mobile","رقم الجوال","手机号码","মোবাইল নম্বর","Número de celular"],
+        ["Email address","ईमेल पता","Correo electrónico","Adresse e-mail","البريد الإلكتروني","电子邮箱","ইমেল ঠিকানা","Endereço de e-mail"],
+        ["Save owner profile","मालिक की प्रोफ़ाइल सहेजें","Guardar perfil","Enregistrer le profil","حفظ الملف الشخصي","保存业主资料","প্রোফাইল সংরক্ষণ","Salvar perfil"],
+        ["Good morning,","सुप्रभात,","Buenos días,","Bonjour,","صباح الخير،","早上好，","সুপ্রভাত,","Bom dia,"],
+        ["Here’s what’s happening at your café today.","आज आपके कैफ़े में क्या हो रहा है, यहाँ देखें।","Esto es lo que ocurre hoy en tu café.","Voici l’actualité de votre café aujourd’hui.","إليك ما يحدث في مقهاك اليوم.","查看咖啡馆今天的运营情况。","আজ আপনার ক্যাফেতে কী ঘটছে দেখুন।","Veja o que está acontecendo no seu café hoje."],
+        ["Team members","टीम सदस्य","Miembros del equipo","Membres de l’équipe","أعضاء الفريق","团队成员","দলের সদস্য","Membros da equipe"],
+        ["Active staff profiles","सक्रिय कर्मचारी प्रोफ़ाइल","Perfiles de empleados activos","Profils du personnel actif","ملفات الموظفين النشطة","在职员工档案","সক্রিয় কর্মী প্রোফাইল","Perfis de funcionários ativos"],
+        ["On shift today","आज की शिफ़्ट में","En turno hoy","En poste aujourd’hui","في المناوبة اليوم","今日值班","আজ কর্মরত","Em turno hoje"],
+        ["Currently working","अभी काम कर रहे हैं","Trabajando ahora","En activité","يعملون الآن","当前在岗","এখন কর্মরত","Trabalhando agora"],
+        ["Hours this month","इस महीने के घंटे","Horas este mes","Heures ce mois-ci","ساعات هذا الشهر","本月工时","এই মাসের ঘণ্টা","Horas neste mês"],
+        ["Tracked across your team","आपकी टीम के कुल घंटे","Total del equipo","Total de l’équipe","إجمالي ساعات الفريق","团队累计工时","দলের মোট সময়","Total da equipe"],
+        ["Est. payroll","अनुमानित वेतन","Nómina estimada","Paie estimée","الرواتب المقدرة","预计工资","আনুমানিক বেতন","Folha estimada"],
+        ["Current month estimate","इस महीने का अनुमान","Estimación del mes","Estimation du mois","تقدير هذا الشهر","本月预估","এই মাসের হিসাব","Estimativa do mês"],
+        ["Today’s team","आज की टीम","Equipo de hoy","Équipe du jour","فريق اليوم","今日团队","আজকের দল","Equipe de hoje"],
+        ["Manage team →","टीम प्रबंधित करें →","Gestionar equipo →","Gérer l’équipe →","إدارة الفريق ←","管理团队 →","দল পরিচালনা →","Gerenciar equipe →"],
+        ["This month","इस महीने","Este mes","Ce mois-ci","هذا الشهر","本月","এই মাস","Este mês"],
+        ["Attendance & payroll snapshot","उपस्थिति और वेतन सारांश","Resumen de asistencia y nómina","Aperçu des présences et de la paie","ملخص الحضور والرواتب","考勤与工资概览","উপস্থিতি ও বেতনের সারাংশ","Resumo de presença e folha"],
+        ["Estimated payroll total","कुल अनुमानित वेतन","Nómina total estimada","Total de paie estimé","إجمالي الرواتب المقدرة","预计工资总额","আনুমানিক মোট বেতন","Total estimado da folha"],
+        ["View payroll details →","वेतन विवरण देखें →","Ver detalles de nómina →","Voir le détail de la paie →","عرض تفاصيل الرواتب ←","查看工资详情 →","বেতনের বিবরণ দেখুন →","Ver detalhes da folha →"],
+        ["Your team","आपकी टीम","Tu equipo","Votre équipe","فريقك","您的团队","আপনার দল","Sua equipe"],
+        ["Add staff member","कर्मचारी जोड़ें","Añadir empleado","Ajouter un membre","إضافة موظف","添加员工","কর্মী যোগ করুন","Adicionar funcionário"],
+        ["Staff directory","कर्मचारी सूची","Directorio del personal","Annuaire du personnel","دليل الموظفين","员工目录","কর্মী তালিকা","Diretório da equipe"],
+        ["All staff","सभी कर्मचारी","Todo el personal","Toute l’équipe","كل الموظفين","所有员工","সকল কর্মী","Toda a equipe"],
+        ["On shift","शिफ़्ट में","En turno","En poste","في المناوبة","值班中","কর্মরত","Em turno"],
+        ["Off shift","शिफ़्ट से बाहर","Fuera de turno","Hors poste","خارج المناوبة","已下班","কর্মরত নন","Fora do turno"],
+        ["Check in","चेक इन","Entrada","Arrivée","تسجيل الحضور","上班打卡","চেক ইন","Entrada"],
+        ["Check out","चेक आउट","Salida","Départ","تسجيل الانصراف","下班打卡","চেক আউট","Saída"],
+        ["Edit","संपादित करें","Editar","Modifier","تعديل","编辑","সম্পাদনা","Editar"],
+        ["Role","भूमिका","Cargo","Rôle","الدور","职位","পদ","Função"],
+        ["Pay type","वेतन प्रकार","Tipo de pago","Type de paie","نوع الأجر","薪资类型","বেতনের ধরন","Tipo de pagamento"],
+        ["Rate","दर","Tarifa","Taux","المعدل","费率","হার","Valor"],
+        ["Hours this month","इस महीने के घंटे","Horas este mes","Heures ce mois-ci","ساعات هذا الشهر","本月工时","এই মাসের ঘণ্টা","Horas neste mês"],
+        ["Actions","कार्रवाई","Acciones","Actions","الإجراءات","操作","কার্যক্রম","Ações"],
+        ["Review monthly attendance and update records when needed.","मासिक उपस्थिति देखें और ज़रूरत पड़ने पर रिकॉर्ड अपडेट करें।","Revisa la asistencia mensual y actualiza los registros cuando sea necesario.","Consultez les présences mensuelles et modifiez les données si nécessaire.","راجع الحضور الشهري وحدّث السجلات عند الحاجة.","查看月度考勤并按需修改记录。","মাসিক উপস্থিতি পর্যালোচনা করুন এবং প্রয়োজনে হালনাগাদ করুন।","Revise a presença mensal e atualize os registros quando necessário."],
+        ["Mark today present","आज की उपस्थिति दर्ज करें","Marcar asistencia de hoy","Marquer présent aujourd’hui","تسجيل الحضور اليوم","标记今日出勤","আজকের উপস্থিতি দিন","Marcar presença hoje"],
+        ["Monthly attendance sheet","मासिक उपस्थिति शीट","Hoja de asistencia mensual","Feuille de présence mensuelle","سجل الحضور الشهري","月度考勤表","মাসিক উপস্থিতির তালিকা","Folha de presença mensal"],
+        ["Payroll","वेतन","Nómina","Paie","الرواتب","工资","বেতন","Folha de pagamento"],
+        ["Monthly estimates based on pay type, attendance, and hours worked.","वेतन प्रकार, उपस्थिति और काम के घंटों के आधार पर मासिक अनुमान।","Estimaciones mensuales según el tipo de pago, la asistencia y las horas trabajadas.","Estimations mensuelles selon le type de paie, la présence et les heures travaillées.","تقديرات شهرية حسب نوع الأجر والحضور وساعات العمل.","根据薪资类型、考勤和工时估算月薪。","বেতনের ধরন, উপস্থিতি ও কাজের ঘণ্টা অনুযায়ী মাসিক হিসাব।","Estimativas mensais com base no tipo de pagamento, presença e horas trabalhadas."],
+        ["Estimated payroll","अनुमानित वेतन","Nómina estimada","Paie estimée","الرواتب المقدرة","预计工资","আনুমানিক বেতন","Folha estimada"],
+        ["Staff payable","भुगतान योग्य कर्मचारी","Empleados por pagar","Personnel à payer","الموظفون المستحقون","待发薪员工","বেতনযোগ্য কর্মী","Funcionários a pagar"],
+        ["Total hours","कुल घंटे","Horas totales","Total des heures","إجمالي الساعات","总工时","মোট ঘণ্টা","Total de horas"],
+        ["Owner profile","मालिक की प्रोफ़ाइल","Perfil del propietario","Profil du propriétaire","ملف المالك","业主资料","মালিকের প্রোফাইল","Perfil do proprietário"],
+        ["Manage your personal information and account details.","अपनी व्यक्तिगत जानकारी और खाता विवरण प्रबंधित करें।","Administra tu información personal y los datos de tu cuenta.","Gérez vos informations personnelles et les détails de votre compte.","إدارة معلوماتك الشخصية وتفاصيل حسابك.","管理您的个人信息和账户资料。","আপনার ব্যক্তিগত তথ্য ও অ্যাকাউন্টের বিবরণ পরিচালনা করুন।","Gerencie suas informações pessoais e os dados da conta."],
+        ["Café information","कैफ़े की जानकारी","Información del café","Informations du café","معلومات المقهى","咖啡馆信息","ক্যাফের তথ্য","Informações do café"],
+        ["Café branches","कैफ़े की शाखाएँ","Sucursales del café","Succursales du café","فروع المقهى","咖啡馆分店","ক্যাফে শাখা","Filiais do café"],
+        ["Workspace preferences","कार्यक्षेत्र प्राथमिकताएँ","Preferencias del espacio","Préférences de l’espace","تفضيلات مساحة العمل","工作区偏好","কর্মক্ষেত্রের পছন্দ","Preferências do espaço"],
+        ["Language","भाषा","Idioma","Langue","اللغة","语言","ভাষা","Idioma"],
+        ["Choose your display language","अपनी प्रदर्शन भाषा चुनें","Elige el idioma de la interfaz","Choisissez la langue d’affichage","اختر لغة العرض","选择显示语言","প্রদর্শনের ভাষা বেছে নিন","Escolha o idioma da interface"],
+        ["Background photo","पृष्ठभूमि फ़ोटो","Foto de fondo","Photo d’arrière-plan","صورة الخلفية","背景照片","পটভূমির ছবি","Foto de fundo"],
+        ["Choose photo","फ़ोटो चुनें","Elegir foto","Choisir une photo","اختيار صورة","选择照片","ছবি বেছে নিন","Escolher foto"],
+        ["Reset","रीसेट","Restablecer","Réinitialiser","إعادة ضبط","重置","রিসেট","Redefinir"],
+        ["View on mobile","मोबाइल पर देखें","Ver en móvil","Voir sur mobile","عرض على الهاتف","在手机上查看","মোবাইলে দেখুন","Ver no celular"],
+        ["Open Daybreak on your phone","अपने फ़ोन पर Daybreak खोलें","Abre Daybreak en tu móvil","Ouvrez Daybreak sur votre téléphone","افتح Daybreak على هاتفك","在手机上打开 Daybreak","ফোনে Daybreak খুলুন","Abra o Daybreak no celular"],
+        ["Scan this code with your phone camera to open the website.","वेबसाइट खोलने के लिए अपने फ़ोन कैमरे से यह कोड स्कैन करें।","Escanea este código con la cámara para abrir el sitio web.","Scannez ce code avec l’appareil photo pour ouvrir le site.","امسح الرمز بكاميرا هاتفك لفتح الموقع.","用手机相机扫描此码以打开网站。","ওয়েবসাইট খুলতে ফোনের ক্যামেরা দিয়ে কোডটি স্ক্যান করুন।","Escaneie este código com a câmera do celular para abrir o site."],
+        ["Copy website link","वेबसाइट लिंक कॉपी करें","Copiar enlace","Copier le lien","نسخ رابط الموقع","复制网站链接","ওয়েবসাইট লিংক কপি","Copiar link do site"],
+        ["To create a phone QR, run python .\\mobile_preview_server.py and reopen the Wi-Fi address it prints. Keep both devices on the same Wi-Fi.","फोन के लिए QR बनाने हेतु python .\\mobile_preview_server.py चलाएँ और उसके द्वारा दिखाया गया Wi-Fi पता फिर से खोलें। दोनों डिवाइस एक ही Wi-Fi पर रखें।","Para crear un QR para el teléfono, ejecuta python .\\mobile_preview_server.py y vuelve a abrir la dirección Wi-Fi que muestra. Mantén ambos dispositivos en la misma red Wi-Fi.","Pour créer un QR pour le téléphone, lancez python .\\mobile_preview_server.py puis ouvrez l’adresse Wi-Fi affichée. Gardez les deux appareils sur le même Wi-Fi.","لإنشاء رمز QR للهاتف، شغّل python .\\mobile_preview_server.py ثم افتح عنوان Wi-Fi الظاهر. أبقِ الجهازين على شبكة Wi-Fi نفسها.","要为手机生成二维码，请运行 python .\\mobile_preview_server.py，然后重新打开显示的 Wi-Fi 地址。请让两台设备连接同一 Wi-Fi。","ফোনের জন্য QR তৈরি করতে python .\\mobile_preview_server.py চালান এবং দেখানো Wi-Fi ঠিকানাটি আবার খুলুন। দুটি ডিভাইস একই Wi-Fi-তে রাখুন।","Para criar um QR para o celular, execute python .\\mobile_preview_server.py e reabra o endereço Wi-Fi exibido. Mantenha os dois dispositivos na mesma rede Wi-Fi."],
+        ["This address works only on this computer. Open the Wi-Fi address printed by mobile_preview_server.py to make a phone QR.","यह पता केवल इसी कंप्यूटर पर काम करता है। फोन के लिए QR बनाने हेतु mobile_preview_server.py द्वारा दिखाया गया Wi-Fi पता खोलें।","Esta dirección solo funciona en este equipo. Abre la dirección Wi-Fi que muestra mobile_preview_server.py para crear un QR para el teléfono.","Cette adresse ne fonctionne que sur cet ordinateur. Ouvrez l’adresse Wi-Fi affichée par mobile_preview_server.py pour créer un QR pour le téléphone.","يعمل هذا العنوان على هذا الكمبيوتر فقط. افتح عنوان Wi-Fi الذي يعرضه mobile_preview_server.py لإنشاء رمز QR للهاتف.","此地址仅在此电脑上有效。请打开 mobile_preview_server.py 显示的 Wi-Fi 地址以生成手机二维码。","এই ঠিকানাটি শুধু এই কম্পিউটারে কাজ করে। ফোনের QR বানাতে mobile_preview_server.py-এর দেখানো Wi-Fi ঠিকানাটি খুলুন।","Este endereço funciona apenas neste computador. Abra o endereço Wi-Fi exibido por mobile_preview_server.py para criar um QR para o celular."],
+        ["Done","हो गया","Listo","Terminé","تم","完成","সম্পন্ন","Concluído"],
+        ["Personal contact details for the café owner.","कैफ़े के मालिक की संपर्क जानकारी।","Datos de contacto del propietario del café.","Coordonnées du propriétaire du café.","بيانات التواصل مع مالك المقهى.","咖啡馆业主的联系方式。","ক্যাফে মালিকের যোগাযোগের তথ্য।","Contato do proprietário do café."],
+        ["No shift recorded today","आज की शिफ़्ट दर्ज नहीं है","Sin turno registrado hoy","Aucun poste enregistré aujourd’hui","لا توجد مناوبة مسجلة اليوم","今日无班次记录","আজ কোনো শিফট রেকর্ড নেই","Nenhum turno registrado hoje"],
+        ["café operations","कैफ़े संचालन","operaciones del café","opérations du café","عمليات المقهى","咖啡馆运营","ক্যাফে পরিচালনা","operações do café"],
+        ["Active café","सक्रिय कैफ़े","Café activo","Café actif","المقهى النشط","营业中的咖啡馆","সক্রিয় ক্যাফে","Café ativo"],
+        ["Live & active","सक्रिय","Activo","Actif","نشط","营业中","সক্রিয়","Ativo"],
+        ["Owner account","मालिक खाता","Cuenta del propietario","Compte propriétaire","حساب المالك","业主账户","মালিকের অ্যাকাউন্ট","Conta do proprietário"],
+        ["Notifications","सूचनाएँ","Notificaciones","Notifications","الإشعارات","通知","বিজ্ঞপ্তি","Notificações"],
+        ["Active staff profiles","सक्रिय कर्मचारी प्रोफ़ाइल","Perfiles de empleados activos","Profils du personnel actif","ملفات الموظفين النشطة","在职员工档案","সক্রিয় কর্মী প্রোফাইল","Perfis de funcionários ativos"],
+        ["Manage staff profiles, pay details, and shift status.","कर्मचारी प्रोफ़ाइल, वेतन और शिफ़्ट की स्थिति प्रबंधित करें।","Gestiona perfiles, pagos y turnos del personal.","Gérez les profils, les paies et les horaires du personnel.","إدارة ملفات الموظفين والأجور وحالة المناوبة.","管理员工资料、薪资和班次状态。","কর্মীর প্রোফাইল, বেতন ও শিফট পরিচালনা করুন।","Gerencie perfis, pagamentos e turnos da equipe."],
+        ["Staff member","कर्मचारी","Empleado","Membre du personnel","الموظف","员工","কর্মী","Funcionário"],
+        ["Monthly","मासिक","Mensual","Mensuel","شهري","月薪","মাসিক","Mensal"],
+        ["Hourly","प्रति घंटा","Por hora","À l’heure","بالساعة","时薪","ঘণ্টাভিত্তিক","Por hora"],
+        ["Daily","दैनिक","Diario","Journalier","يومي","日薪","দৈনিক","Diário"],
+        ["Pay rate","वेतन दर","Tarifa de pago","Taux de paie","معدل الأجر","薪资标准","বেতনের হার","Valor do pagamento"],
+        ["Bank account details","बैंक खाते का विवरण","Datos bancarios","Coordonnées bancaires","تفاصيل الحساب البنكي","银行账户信息","ব্যাংক অ্যাকাউন্টের তথ্য","Dados bancários"],
+        ["Current status","वर्तमान स्थिति","Estado actual","Statut actuel","الحالة الحالية","当前状态","বর্তমান অবস্থা","Status atual"],
+        ["Hours worked","काम के घंटे","Horas trabajadas","Heures travaillées","ساعات العمل","工作时长","কাজের ঘণ্টা","Horas trabalhadas"],
+        ["No phone added","फ़ोन नंबर नहीं जोड़ा","Sin teléfono","Aucun téléphone","لم تتم إضافة هاتف","未添加电话","ফোন যোগ করা হয়নি","Nenhum telefone adicionado"],
+        ["Review monthly attendance and update records when needed.","मासिक उपस्थिति देखें और ज़रूरत पड़ने पर रिकॉर्ड अपडेट करें।","Revisa la asistencia mensual y actualiza los registros cuando sea necesario.","Consultez les présences mensuelles et modifiez les données si nécessaire.","راجع الحضور الشهري وحدّث السجلات عند الحاجة.","查看月度考勤并按需修改记录。","মাসিক উপস্থিতি পর্যালোচনা করুন এবং প্রয়োজনে হালনাগাদ করুন।","Revise a presença mensal e atualize os registros quando necessário."],
+        ["Select a day’s mark to cycle through Present, Absent, Half Day, and unmarked.","दिन का चिह्न चुनकर उपस्थित, अनुपस्थित, आधा दिन और खाली स्थिति बदलें।","Pulsa una marca para alternar entre presente, ausente, medio día y sin marcar.","Cliquez sur une marque pour alterner entre présent, absent, demi-journée et vide.","اختر العلامة للتبديل بين حاضر وغائب ونصف يوم وبدون تسجيل.","点击标记可切换出勤、缺勤、半天和未标记。","চিহ্নে ক্লিক করে উপস্থিত, অনুপস্থিত, অর্ধদিবস ও ফাঁকা অবস্থা বদলান।","Clique na marca para alternar entre presente, ausente, meio período e vazio."],
+        ["Present","उपस्थित","Presente","Présent","حاضر","出勤","উপস্থিত","Presente"],
+        ["Absent","अनुपस्थित","Ausente","Absent","غائب","缺勤","অনুপস্থিত","Ausente"],
+        ["Half Day","आधा दिन","Medio día","Demi-journée","نصف يوم","半天","অর্ধদিবস","Meio período"],
+        ["Authorized owner edits","केवल अधिकृत मालिक बदलाव कर सकते हैं","Edición reservada al propietario autorizado","Modification réservée au propriétaire autorisé","التعديل للمالك المخوّل فقط","仅授权业主可编辑","অনুমোদিত মালিক সম্পাদনা করতে পারবেন","Edição apenas pelo proprietário autorizado"],
+        ["Pay breakdown","वेतन विवरण","Desglose de nómina","Détail de la paie","تفاصيل الرواتب","工资明细","বেতনের বিবরণ","Detalhamento da folha"],
+        ["Monthly staff receive their full monthly rate; hourly and daily pay reflect attendance.","मासिक कर्मचारियों को पूरा मासिक वेतन मिलता है; अन्य वेतन उपस्थिति के अनुसार है।","El personal mensual recibe su tarifa completa; el pago por hora o día refleja la asistencia.","Le personnel mensuel reçoit son taux complet; les autres paies dépendent des présences.","يتقاضى الموظف الشهري أجره كاملاً، ويُحسب الأجر اليومي والساعي حسب الحضور.","月薪员工领取全额月薪，时薪和日薪按考勤计算。","মাসিক কর্মীরা পূর্ণ বেতন পান; ঘণ্টা ও দৈনিক বেতন উপস্থিতির ওপর নির্ভরশীল।","Funcionários mensais recebem o valor integral; pagamentos por hora e dia refletem a presença."],
+        ["For selected month","चुने हुए महीने के लिए","Para el mes seleccionado","Pour le mois sélectionné","للشهر المحدد","所选月份","নির্বাচিত মাসের জন্য","Para o mês selecionado"],
+        ["Team members with pay due","भुगतान पाने वाले कर्मचारी","Empleados con pago pendiente","Personnel à rémunérer","الموظفون المستحقون للأجر","待发薪员工","বেতন পাওয়ার কর্মী","Funcionários com pagamento devido"],
+        ["Your owner profile is used for café contact and account information.","कैफ़े के संपर्क और खाता जानकारी के लिए आपकी प्रोफ़ाइल का उपयोग होता है।","Tu perfil se usa para los datos de contacto y cuenta del café.","Votre profil sert aux coordonnées et au compte du café.","يُستخدم ملفك لبيانات التواصل والحساب الخاصة بالمقهى.","业主资料用于咖啡馆联系和账户信息。","ক্যাফের যোগাযোগ ও অ্যাকাউন্টের জন্য আপনার প্রোফাইল ব্যবহৃত হয়।","Seu perfil é usado nos dados de contato e da conta do café."],
+        ["Upload a profile photo","प्रोफ़ाइल फ़ोटो अपलोड करें","Subir foto de perfil","Télécharger une photo de profil","تحميل صورة الملف الشخصي","上传头像","প্রোফাইল ছবি আপলোড","Enviar foto de perfil"],
+        ["JPG or PNG","JPG या PNG","JPG o PNG","JPG ou PNG","JPG أو PNG","JPG 或 PNG","JPG বা PNG","JPG ou PNG"],
+        ["Update your café identity and contact information anytime.","अपने कैफ़े का नाम, पहचान और संपर्क जानकारी कभी भी बदलें।","Actualiza la identidad y los datos de contacto de tu café cuando quieras.","Modifiez à tout moment l’identité et les coordonnées de votre café.","حدّث هوية المقهى ومعلومات الاتصال في أي وقت.","随时更新咖啡馆名称、标识和联系信息。","যেকোনো সময় ক্যাফের পরিচয় ও যোগাযোগের তথ্য আপডেট করুন।","Atualize a identidade e os contatos do café quando quiser."],
+        ["Change café logo","कैफ़े का लोगो बदलें","Cambiar logotipo","Changer le logo du café","تغيير شعار المقهى","更改咖啡馆标志","ক্যাফের লোগো বদলান","Alterar logotipo do café"],
+        ["Square image recommended","वर्गाकार छवि बेहतर है","Se recomienda una imagen cuadrada","Image carrée recommandée","يُفضّل استخدام صورة مربعة","建议使用方形图片","বর্গাকার ছবি ভালো","Recomenda-se uma imagem quadrada"],
+        ["Café name","कैफ़े का नाम","Nombre del café","Nom du café","اسم المقهى","咖啡馆名称","ক্যাফের নাম","Nome do café"],
+        ["Café mobile number","कैफ़े का मोबाइल नंबर","Móvil del café","Mobile du café","رقم جوال المقهى","咖啡馆手机号","ক্যাফের মোবাইল নম্বর","Celular do café"],
+        ["Café email","कैफ़े का ईमेल","Correo del café","E-mail du café","بريد المقهى","咖啡馆邮箱","ক্যাফের ইমেল","E-mail do café"],
+        ["Tax address","कर पता","Dirección fiscal","Adresse fiscale","العنوان الضريبي","税务地址","কর ঠিকানা","Endereço fiscal"],
+        ["Live location","लाइव स्थान","Ubicación","Emplacement","الموقع المباشر","实时位置","লাইভ অবস্থান","Localização"],
+        ["Click the map or use your device location to set the café’s position.","कैफ़े का स्थान चुनने के लिए मानचित्र पर क्लिक करें या डिवाइस की लोकेशन इस्तेमाल करें।","Pulsa el mapa o usa la ubicación de tu dispositivo para fijar el café.","Cliquez sur la carte ou utilisez la position de votre appareil.","انقر على الخريطة أو استخدم موقع جهازك لتحديد المقهى.","点击地图或使用设备定位来设置咖啡馆位置。","ক্যাফের অবস্থান দিতে মানচিত্রে ক্লিক করুন বা ডিভাইসের লোকেশন ব্যবহার করুন।","Clique no mapa ou use a localização do dispositivo para definir o café."],
+        ["Use my location","मेरी लोकेशन इस्तेमाल करें","Usar mi ubicación","Utiliser ma position","استخدم موقعي","使用我的位置","আমার অবস্থান ব্যবহার","Usar minha localização"],
+        ["Save café details","कैफ़े का विवरण सहेजें","Guardar datos del café","Enregistrer les infos du café","حفظ بيانات المقهى","保存咖啡馆信息","ক্যাফের তথ্য সংরক্ষণ","Salvar dados do café"],
+        ["Manage locations and whether each branch is currently active.","शाखाओं और उनकी सक्रिय स्थिति को प्रबंधित करें।","Gestiona las sucursales y su estado.","Gérez les établissements et leur statut.","إدارة الفروع وحالة نشاط كل فرع.","管理分店及其营业状态。","শাখা ও তাদের সক্রিয় অবস্থা পরিচালনা করুন।","Gerencie as filiais e seus status."],
+        ["Add a branch","शाखा जोड़ें","Añadir sucursal","Ajouter une succursale","إضافة فرع","添加分店","শাখা যোগ করুন","Adicionar filial"],
+        ["Make Daybreak feel right for your team.","Daybreak को अपनी टीम के अनुसार बनाएँ।","Personaliza Daybreak para tu equipo.","Personnalisez Daybreak pour votre équipe.","خصص Daybreak ليناسب فريقك.","根据团队偏好自定义 Daybreak。","আপনার দলের মতো করে Daybreak সাজান।","Personalize o Daybreak para sua equipe."],
+        ["Customize the dashboard backdrop","डैशबोर्ड की पृष्ठभूमि बदलें","Personaliza el fondo del panel","Personnalisez l’arrière-plan du tableau de bord","خصص خلفية لوحة التحكم","自定义仪表盘背景","ড্যাশবোর্ডের পটভূমি সাজান","Personalize o fundo do painel"],
+        ["Return to the default light canvas","डिफ़ॉल्ट हल्के बैकग्राउंड पर लौटें","Volver al fondo claro predeterminado","Revenir au fond clair par défaut","العودة إلى الخلفية الفاتحة الافتراضية","恢复默认浅色背景","ডিফল্ট হালকা পটভূমিতে ফিরুন","Voltar ao fundo claro padrão"],
+        ["This preview is not hosted at a public or network URL yet. Publish it over HTTPS, then reopen this page to create a QR code that phones can scan.","यह प्रीव्यू अभी सार्वजनिक या नेटवर्क URL पर होस्ट नहीं है। इसे HTTPS पर प्रकाशित करने के बाद QR कोड बनाएँ।","Esta vista previa aún no está publicada en una dirección accesible. Publícala con HTTPS para generar un código QR.","Cette prévisualisation n’est pas encore hébergée à une adresse accessible. Publiez-la en HTTPS pour créer un QR code.","هذه المعاينة غير مستضافة على عنوان يمكن الوصول إليه. انشرها عبر HTTPS لإنشاء رمز QR.","此预览尚未托管到可访问的网址。请通过 HTTPS 发布后再生成二维码。","এই প্রিভিউটি এখনো অ্যাক্সেসযোগ্য ঠিকানায় হোস্ট করা হয়নি। QR কোডের জন্য HTTPS-এ প্রকাশ করুন।","Esta prévia ainda não está hospedada em um endereço acessível. Publique em HTTPS para gerar o QR code."],
+        ["The QR generator did not load. You can copy the website link instead.","QR कोड टूल लोड नहीं हुआ। वेबसाइट लिंक कॉपी करें।","No se cargó el generador QR. Puedes copiar el enlace.","Le générateur QR n’a pas chargé. Vous pouvez copier le lien.","تعذر تحميل منشئ رمز QR. يمكنك نسخ الرابط.","二维码生成器未加载，您可以复制网站链接。","QR জেনারেটর লোড হয়নি। ওয়েবসাইটের লিংক কপি করুন।","O gerador de QR não carregou. Você pode copiar o link."],
+        ["In","शुरू","Desde","Depuis","بدأ","上班","শুরু","Desde"],
+        ["Last shift","पिछली शिफ़्ट","Último turno","Dernier poste","المناوبة السابقة","上个班次","শেষ শিফট","Último turno"],
+        ["of","में से","de","sur","من","共","এর মধ্যে","de"],
+        ["team members on shift","टीम सदस्य शिफ़्ट में","miembros del equipo en turno","membres de l’équipe en poste","أعضاء الفريق في المناوبة","名团队成员值班","দলের সদস্য কর্মরত","membros da equipe em turno"],
+        ["present today","आज उपस्थित","presentes hoy","présents aujourd’hui","حاضرون اليوم","今日出勤","আজ উপস্থিত","presentes hoje"],
+        ["remaining","बाकी","restantes","restants","متبقون","剩余","বাকি","restantes"],
+        ["Your owner profile, café details, and workspace preferences.","आपकी प्रोफ़ाइल, कैफ़े विवरण और कार्यक्षेत्र प्राथमिकताएँ।","Tu perfil, los datos del café y las preferencias del espacio.","Votre profil, les informations du café et les préférences de l’espace.","ملفك ومعلومات المقهى وتفضيلات مساحة العمل.","业主资料、咖啡馆信息和工作区偏好。","আপনার প্রোফাইল, ক্যাফের তথ্য ও কর্মক্ষেত্রের পছন্দ।","Seu perfil, os dados do café e as preferências do espaço."],
+        ["Manage staff profiles, pay details, and shift status.","कर्मचारी प्रोफ़ाइल, वेतन और शिफ़्ट की स्थिति प्रबंधित करें।","Gestiona perfiles, pagos y turnos del personal.","Gérez les profils, les paies et les horaires du personnel.","إدارة ملفات الموظفين والأجور وحالة المناوبة.","管理员工资料、薪资和班次状态。","কর্মীর প্রোফাইল, বেতন ও শিফট পরিচালনা করুন।","Gerencie perfis, pagamentos e turnos da equipe."],
+        ["Live shift status","लाइव शिफ़्ट स्थिति","Estado del turno en directo","Statut des postes en direct","حالة المناوبة مباشرة","实时班次状态","লাইভ শিফট অবস্থা","Status do turno ao vivo"],
+        ["No staff members yet. Add your first team member.","अभी कोई कर्मचारी नहीं है। पहला सदस्य जोड़ें।","Aún no hay personal. Añade a la primera persona.","Aucun membre du personnel. Ajoutez votre premier membre.","لا يوجد موظفون بعد. أضف أول عضو لفريقك.","还没有员工。添加第一位团队成员。","এখনো কোনো কর্মী নেই। প্রথম সদস্য যোগ করুন।","Ainda não há funcionários. Adicione a primeira pessoa."],
+        ["No staff found.","कोई कर्मचारी नहीं मिला।","No se encontró personal.","Aucun membre trouvé.","لم يتم العثور على موظفين.","未找到员工。","কোনো কর্মী পাওয়া যায়নি।","Nenhum funcionário encontrado."],
+        ["Add staff to see your attendance snapshot.","उपस्थिति देखने के लिए कर्मचारी जोड़ें।","Añade personal para ver la asistencia.","Ajoutez du personnel pour voir les présences.","أضف موظفين لعرض ملخص الحضور.","添加员工以查看考勤概览。","উপস্থিতির সারাংশ দেখতে কর্মী যোগ করুন।","Adicione funcionários para ver o resumo de presença."],
+        ["Today’s attendance","आज की उपस्थिति","Asistencia de hoy","Présence du jour","حضور اليوم","今日考勤","আজকের উপস্থিতি","Presença de hoje"],
+        ["Add staff members to start tracking attendance.","उपस्थिति ट्रैक करने के लिए कर्मचारी जोड़ें।","Añade personal para comenzar a registrar la asistencia.","Ajoutez du personnel pour suivre les présences.","أضف موظفين لبدء تتبع الحضور.","添加员工以开始考勤记录。","উপস্থিতি ট্র্যাক করতে কর্মী যোগ করুন।","Adicione funcionários para começar a acompanhar presenças."],
+        ["Add staff members to estimate payroll.","वेतन अनुमान के लिए कर्मचारी जोड़ें।","Añade personal para estimar la nómina.","Ajoutez du personnel pour estimer la paie.","أضف موظفين لتقدير الرواتب.","添加员工以估算工资。","বেতন অনুমানের জন্য কর্মী যোগ করুন।","Adicione funcionários para estimar a folha."],
+        ["Pay breakdown","वेतन विवरण","Desglose de nómina","Détail de la paie","تفاصيل الرواتب","工资明细","বেতনের বিবরণ","Detalhamento da folha"],
+        ["Present days","उपस्थित दिन","Días presentes","Jours de présence","أيام الحضور","出勤天数","উপস্থিতির দিন","Dias presentes"],
+        ["Estimated pay","अनुमानित वेतन","Pago estimado","Paie estimée","الأجر المقدر","预计工资","আনুমানিক বেতন","Pagamento estimado"],
+        ["↓ Export summary","↓ सारांश निर्यात करें","↓ Exportar resumen","↓ Exporter le résumé","↓ تصدير الملخص","↓ 导出摘要","↓ সারাংশ এক্সপোর্ট","↓ Exportar resumo"],
+        ["Export summary","सारांश निर्यात करें","Exportar resumen","Exporter le résumé","تصدير الملخص","导出摘要","সারাংশ এক্সপোর্ট","Exportar resumo"],
+        ["Tap the map or use your device location to set the café’s position.","कैफ़े का स्थान चुनने के लिए मानचित्र पर टैप करें या डिवाइस की लोकेशन इस्तेमाल करें।","Pulsa el mapa o usa la ubicación de tu dispositivo para fijar el café.","Touchez la carte ou utilisez la position de votre appareil.","انقر على الخريطة أو استخدم موقع جهازك لتحديد المقهى.","点击地图或使用设备定位来设置咖啡馆位置。","ক্যাফের অবস্থান দিতে মানচিত্রে ট্যাপ করুন বা ডিভাইসের লোকেশন ব্যবহার করুন।","Toque no mapa ou use a localização do dispositivo para definir o café."],
+        ["Language preference saved.","भाषा प्राथमिकता सहेजी गई।","Preferencia de idioma guardada.","Préférence de langue enregistrée.","تم حفظ تفضيل اللغة.","语言偏好已保存。","ভাষার পছন্দ সংরক্ষিত হয়েছে।","Preferência de idioma salva."],
+        ["Owner profile saved.","मालिक की प्रोफ़ाइल सहेजी गई।","Perfil del propietario guardado.","Profil du propriétaire enregistré.","تم حفظ ملف المالك.","业主资料已保存。","মালিকের প্রোফাইল সংরক্ষিত হয়েছে।","Perfil do proprietário salvo."],
+        ["Café details saved.","कैफ़े का विवरण सहेजा गया।","Datos del café guardados.","Informations du café enregistrées.","تم حفظ بيانات المقهى.","咖啡馆信息已保存。","ক্যাফের তথ্য সংরক্ষিত হয়েছে।","Dados do café salvos."],
+        ["Staff profile updated.","कर्मचारी प्रोफ़ाइल अपडेट की गई।","Perfil del empleado actualizado.","Profil mis à jour.","تم تحديث ملف الموظف.","员工资料已更新。","কর্মীর প্রোফাইল হালনাগাদ হয়েছে।","Perfil do funcionário atualizado."],
+        ["Staff member added.","कर्मचारी जोड़ा गया।","Empleado añadido.","Membre ajouté.","تمت إضافة الموظف.","员工已添加。","কর্মী যোগ হয়েছে।","Funcionário adicionado."],
+        ["Website link copied.","वेबसाइट लिंक कॉपी किया गया।","Enlace copiado.","Lien copié.","تم نسخ الرابط.","网站链接已复制。","ওয়েবসাইট লিংক কপি হয়েছে।","Link do site copiado."],
+        ["＋ Add staff","＋ कर्मचारी जोड़ें","＋ Añadir personal","＋ Ajouter du personnel","＋ إضافة موظف","＋ 添加员工","＋ কর্মী যোগ","＋ Adicionar equipe"],
+        ["Add staff","कर्मचारी जोड़ें","Añadir personal","Ajouter du personnel","إضافة موظف","添加员工","কর্মী যোগ করুন","Adicionar equipe"],
+        ["No active branches","कोई सक्रिय शाखा नहीं","No hay sucursales activas","Aucune succursale active","لا توجد فروع نشطة","没有营业分店","কোনো সক্রিয় শাখা নেই","Nenhuma filial ativa"],
+        ["Active","सक्रिय","Activo","Actif","نشط","营业","সক্রিয়","Ativo"],
+        ["Inactive","निष्क्रिय","Inactivo","Inactif","غير نشط","停业","নিষ্ক্রিয়","Inativo"],
+        ["Select café branch","कैफ़े की शाखा चुनें","Seleccionar sucursal","Choisir une succursale","اختر فرع المقهى","选择咖啡馆分店","ক্যাফে শাখা বেছে নিন","Selecionar filial"],
+        ["Set café active","कैफ़े सक्रिय करें","Activar café","Activer le café","تفعيل المقهى","设置咖啡馆营业","ক্যাফে সক্রিয় করুন","Ativar café"],
+        ["Interactive map; click to select café location","इंटरैक्टिव मानचित्र; स्थान चुनने के लिए क्लिक करें","Mapa interactivo; pulsa para elegir la ubicación","Carte interactive ; cliquez pour choisir l’emplacement","خريطة تفاعلية؛ انقر لتحديد الموقع","交互式地图；点击选择咖啡馆位置","ইন্টারেক্টিভ মানচিত্র; অবস্থান বাছতে ক্লিক করুন","Mapa interativo; clique para selecionar o local"],
+        ["Add","जोड़ें","Añadir","Ajouter","إضافة","添加","যোগ","Adicionar"],
+        ["e.g. Riverside","जैसे रिवरसाइड","p. ej., Riverside","ex. Riverside","مثال: ريفرسايد","例如：河畔店","যেমন Riverside","ex.: Riverside"],
+        ["Save staff member","कर्मचारी सहेजें","Guardar empleado","Enregistrer le membre","حفظ الموظف","保存员工","কর্মী সংরক্ষণ","Salvar funcionário"],
+        ["Cancel","रद्द करें","Cancelar","Annuler","إلغاء","取消","বাতিল","Cancelar"],
+        ["Add staff member","कर्मचारी जोड़ें","Añadir empleado","Ajouter un membre","إضافة موظف","添加员工","কর্মী যোগ করুন","Adicionar funcionário"],
+        ["Edit staff member","कर्मचारी संपादित करें","Editar empleado","Modifier le membre","تعديل الموظف","编辑员工","কর্মী সম্পাদনা","Editar funcionário"],
+        ["Mobile number","मोबाइल नंबर","Número de móvil","Numéro de mobile","رقم الجوال","手机号码","মোবাইল নম্বর","Número de celular"],
+        ["e.g. Barista","जैसे बरिस्ता","p. ej., barista","ex. barista","مثال: باريستا","例如：咖啡师","যেমন Barista","ex.: barista"],
+        ["Account / IBAN","खाता / IBAN","Cuenta / IBAN","Compte / IBAN","الحساب / IBAN","账户 / IBAN","অ্যাকাউন্ট / IBAN","Conta / IBAN"],
+        ["Today’s attendance","आज की उपस्थिति","Asistencia de hoy","Présence du jour","حضور اليوم","今日考勤","আজকের উপস্থিতি","Presença de hoje"],
+        ["Save owner profile","मालिक की प्रोफ़ाइल सहेजें","Guardar perfil","Enregistrer le profil","حفظ الملف الشخصي","保存业主资料","প্রোফাইল সংরক্ষণ","Salvar perfil"],
+        ["Open owner profile","मालिक की प्रोफ़ाइल खोलें","Abrir perfil del propietario","Ouvrir le profil du propriétaire","فتح ملف المالك","打开业主资料","মালিকের প্রোফাইল খুলুন","Abrir perfil do proprietário"],
+        ["Toggle","बदलें","Alternar","Activer/désactiver","تبديل","切换","টগল","Alternar"],
+        ["Remove","हटाएँ","Eliminar","Supprimer","إزالة","移除","সরান","Remover"],
+        ["branch","शाखा","sucursal","succursale","فرع","分店","শাখা","filial"],
+        ["Zoom in","ज़ूम इन","Acercar","Zoom avant","تكبير","放大","জুম ইন","Ampliar"],
+        ["Zoom out","ज़ूम आउट","Alejar","Zoom arrière","تصغير","缩小","জুম আউট","Reduzir"],
+        ["Use my location","मेरी लोकेशन इस्तेमाल करें","Usar mi ubicación","Utiliser ma position","استخدم موقعي","使用我的位置","আমার অবস্থান ব্যবহার","Usar minha localização"],
+        ["Café hours","कैफ़े का समय","Horario del café","Horaires du café","ساعات عمل المقهى","咖啡馆营业时间","ক্যাফের সময়","Horário do café"],
+        ["Opens at","खुलने का समय","Abre a las","Ouvre à","يفتح الساعة","开门时间","খোলার সময়","Abre às"],
+        ["Closes at","बंद होने का समय","Cierra a las","Ferme à","يغلق الساعة","关门时间","বন্ধের সময়","Fecha às"],
+        ["Opening hour","खुलने का घंटा","Hora de apertura","Heure d’ouverture","ساعة الافتتاح","开门小时","খোলার ঘণ্টা","Hora de abertura"],
+        ["Opening minute","खुलने का मिनट","Minuto de apertura","Minute d’ouverture","دقيقة الافتتاح","开门分钟","খোলার মিনিট","Minuto de abertura"],
+        ["Opening AM or PM","खुलने का AM या PM","Apertura AM o PM","Ouverture AM ou PM","افتتاح صباحاً أو مساءً","开门上午或下午","খোলার AM বা PM","Abertura AM ou PM"],
+        ["Closing hour","बंद होने का घंटा","Hora de cierre","Heure de fermeture","ساعة الإغلاق","关门小时","বন্ধের ঘণ্টা","Hora de fechamento"],
+        ["Closing minute","बंद होने का मिनट","Minuto de cierre","Minute de fermeture","دقيقة الإغلاق","关门分钟","বন্ধের মিনিট","Minuto de fechamento"],
+        ["Closing AM or PM","बंद होने का AM या PM","Cierre AM o PM","Fermeture AM ou PM","إغلاق صباحاً أو مساءً","关门上午或下午","বন্ধের AM বা PM","Fechamento AM ou PM"],
+        ["Account number","खाता संख्या","Número de cuenta","Numéro de compte","رقم الحساب","账号","অ্যাকাউন্ট নম্বর","Número da conta"],
+        ["Bank account number","बैंक खाता संख्या","Número de cuenta bancaria","Numéro de compte bancaire","رقم الحساب البنكي","银行账号","ব্যাংক অ্যাকাউন্ট নম্বর","Número da conta bancária"],
+        ["Account number / IBAN","खाता संख्या / IBAN","Número de cuenta / IBAN","Numéro de compte / IBAN","رقم الحساب / IBAN","账号 / IBAN","অ্যাকাউন্ট নম্বর / IBAN","Número da conta / IBAN"],
+        ["Workspace design","वर्कस्पेस डिज़ाइन","Diseño del espacio","Design de l’espace","تصميم مساحة العمل","工作区设计","কর্মক্ষেত্রের নকশা","Design do espaço"],
+        ["Choose an accent palette for your workspace","अपने वर्कस्पेस के लिए रंग चुनें","Elige una paleta para tu espacio","Choisissez une palette pour votre espace","اختر ألوان مساحة العمل","选择工作区主题色","কর্মক্ষেত্রের রং বেছে নিন","Escolha uma paleta para o espaço"],
+        ["Garden","बगीचा","Jardín","Jardin","حديقة","花园","বাগান","Jardim"],
+        ["Coastal","तटीय","Costero","Côtier","ساحلي","海岸","উপকূল","Litoral"],
+        ["Terracotta","टेराकोटा","Terracota","Terracotta","تيراكوتا","陶土色","টেরাকোটা","Terracota"],
+        ["Lavender","लैवेंडर","Lavanda","Lavande","لافندر","薰衣草","ল্যাভেন্ডার","Lavanda"],
+        ["Workspace design updated.","वर्कस्पेस डिज़ाइन अपडेट किया गया।","Diseño del espacio actualizado.","Design de l’espace mis à jour.","تم تحديث تصميم مساحة العمل.","工作区设计已更新。","কর্মক্ষেত্রের নকশা হালনাগাদ হয়েছে।","Design do espaço atualizado."],
+        ["Workspace branch","कार्यक्षेत्र शाखा","Sucursal del espacio","Succursale de l’espace","فرع مساحة العمل","工作区分店","কর্মক্ষেত্রের শাখা","Filial do espaço"],
+        ["Workspace language","कार्यक्षेत्र भाषा","Idioma del espacio","Langue de l’espace","لغة مساحة العمل","工作区语言","কর্মক্ষেত্রের ভাষা","Idioma do espaço"],
+        ["Workspace branch updated.","कार्यक्षेत्र शाखा अपडेट की गई।","Sucursal actualizada.","Succursale mise à jour.","تم تحديث فرع مساحة العمل.","工作区分店已更新。","কর্মক্ষেত্রের শাখা হালনাগাদ হয়েছে।","Filial atualizada."]
+      ];
+      const translations = {};
+      translationRows.forEach(row => {
+        translations[row[0]] = {};
+        Object.keys(localeCodes).forEach((locale, index) => {
+          if (index > 0 && row[index]) translations[row[0]][locale] = row[index];
+        });
+      });
+      const kannadaTranslations = {
+        "Workspace": "ಕಾರ್ಯಸ್ಥಳ",
+        "Overview": "ಅವಲೋಕನ",
+        "Staff": "ಸಿಬ್ಬಂದಿ",
+        "Attendance": "ಹಾಜರಾತಿ",
+        "Payroll": "ವೇತನಪಟ್ಟಿ",
+        "Settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+        "Owner": "ಮಾಲೀಕರು",
+        "Home": "ಮುಖಪುಟ",
+        "Owner profile": "ಮಾಲೀಕರ ಪ್ರೊಫೈಲ್",
+        "Personal details": "ವೈಯಕ್ತಿಕ ವಿವರಗಳು",
+        "Manage your personal information and account details.": "ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ ಮತ್ತು ಖಾತೆಯ ವಿವರಗಳನ್ನು ನಿರ್ವಹಿಸಿ.",
+        "Full name": "ಪೂರ್ಣ ಹೆಸರು",
+        "Mobile number": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+        "Email address": "ಇಮೇಲ್ ವಿಳಾಸ",
+        "Save owner profile": "ಮಾಲೀಕರ ಪ್ರೊಫೈಲ್ ಉಳಿಸಿ",
+        "Good morning,": "ಶುಭೋದಯ,",
+        "Here’s what’s happening at your café today.": "ಇಂದು ನಿಮ್ಮ ಕೆಫೆಯಲ್ಲಿ ಏನಾಗುತ್ತಿದೆ ಎಂಬುದನ್ನು ನೋಡಿ.",
+        "Team members": "ತಂಡದ ಸದಸ್ಯರು",
+        "Active staff profiles": "ಸಕ್ರಿಯ ಸಿಬ್ಬಂದಿ ಪ್ರೊಫೈಲ್‌ಗಳು",
+        "On shift today": "ಇಂದು ಕೆಲಸದಲ್ಲಿರುವವರು",
+        "Currently working": "ಪ್ರಸ್ತುತ ಕೆಲಸದಲ್ಲಿದ್ದಾರೆ",
+        "Hours this month": "ಈ ತಿಂಗಳ ಕೆಲಸದ ಗಂಟೆಗಳು",
+        "Tracked across your team": "ನಿಮ್ಮ ತಂಡದ ಒಟ್ಟು ಗಂಟೆಗಳು",
+        "Est. payroll": "ಅಂದಾಜು ವೇತನ",
+        "Current month estimate": "ಈ ತಿಂಗಳ ಅಂದಾಜು",
+        "Today’s team": "ಇಂದಿನ ತಂಡ",
+        "Manage team →": "ತಂಡ ನಿರ್ವಹಿಸಿ →",
+        "This month": "ಈ ತಿಂಗಳು",
+        "Attendance & payroll snapshot": "ಹಾಜರಾತಿ ಮತ್ತು ವೇತನದ ವಿವರ",
+        "Estimated payroll total": "ಅಂದಾಜು ಒಟ್ಟು ವೇತನ",
+        "View payroll details →": "ವೇತನದ ವಿವರಗಳನ್ನು ನೋಡಿ →",
+        "Your team": "ನಿಮ್ಮ ತಂಡ",
+        "Manage staff profiles, pay details, and shift status.": "ಸಿಬ್ಬಂದಿ ಪ್ರೊಫೈಲ್‌ಗಳು, ವೇತನ ಮತ್ತು ಪಾಳಿಯ ಸ್ಥಿತಿಯನ್ನು ನಿರ್ವಹಿಸಿ.",
+        "Add staff member": "ಸಿಬ್ಬಂದಿಯನ್ನು ಸೇರಿಸಿ",
+        "Staff directory": "ಸಿಬ್ಬಂದಿ ಪಟ್ಟಿ",
+        "Staff member": "ಸಿಬ್ಬಂದಿ",
+        "Role": "ಹುದ್ದೆ",
+        "Account number": "ಖಾತೆ ಸಂಖ್ಯೆ",
+        "Bank account number": "ಬ್ಯಾಂಕ್ ಖಾತೆ ಸಂಖ್ಯೆ",
+        "Account number / IBAN": "ಖಾತೆ ಸಂಖ್ಯೆ / IBAN",
+        "Pay type": "ವೇತನದ ವಿಧ",
+        "Rate": "ದರ",
+        "Status": "ಸ್ಥಿತಿ",
+        "Actions": "ಕ್ರಿಯೆಗಳು",
+        "On shift": "ಪಾಳಿಯಲ್ಲಿದ್ದಾರೆ",
+        "Off shift": "ಪಾಳಿಯಲ್ಲಿಲ್ಲ",
+        "Check in": "ಒಳಹಾಜರಿ",
+        "Check out": "ನಿರ್ಗಮನ",
+        "Edit": "ತಿದ್ದುಪಡಿ",
+        "Attendance": "ಹಾಜರಾತಿ",
+        "Review monthly attendance and update records when needed.": "ತಿಂಗಳ ಹಾಜರಾತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಅಗತ್ಯವಿದ್ದಾಗ ದಾಖಲೆಗಳನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಿ.",
+        "Mark today present": "ಇಂದಿನ ಹಾಜರಾತಿ ದಾಖಲಿಸಿ",
+        "Monthly attendance sheet": "ತಿಂಗಳ ಹಾಜರಾತಿ ಪಟ್ಟಿ",
+        "Select a day’s mark to cycle through Present, Absent, Half Day, and unmarked.": "ಹಾಜರಾತಿ, ಗೈರುಹಾಜರಿ, ಅರ್ಧದಿನ ಅಥವಾ ದಾಖಲಿಸದ ಸ್ಥಿತಿಗೆ ಬದಲಿಸಲು ದಿನದ ಗುರುತನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+        "Present": "ಹಾಜರು",
+        "Absent": "ಗೈರುಹಾಜರು",
+        "Half Day": "ಅರ್ಧದಿನ",
+        "Authorized owner edits": "ಅಧಿಕೃತ ಮಾಲೀಕರು ಮಾತ್ರ ತಿದ್ದುಪಡಿ ಮಾಡಬಹುದು",
+        "Monthly estimates based on pay type, attendance, and hours worked.": "ವೇತನದ ವಿಧ, ಹಾಜರಾತಿ ಮತ್ತು ಕೆಲಸದ ಗಂಟೆಗಳ ಆಧಾರದ ತಿಂಗಳ ಅಂದಾಜು.",
+        "Estimated payroll": "ಅಂದಾಜು ವೇತನ",
+        "Staff payable": "ವೇತನ ಪಡೆಯುವ ಸಿಬ್ಬಂದಿ",
+        "Total hours": "ಒಟ್ಟು ಗಂಟೆಗಳು",
+        "Pay breakdown": "ವೇತನದ ವಿವರ",
+        "Present days": "ಹಾಜರಾದ ದಿನಗಳು",
+        "Hours worked": "ಕೆಲಸದ ಗಂಟೆಗಳು",
+        "Estimated pay": "ಅಂದಾಜು ವೇತನ",
+        "Export summary": "ಸಾರಾಂಶ ರಫ್ತು ಮಾಡಿ",
+        "Your owner profile, café details, and workspace preferences.": "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ಕೆಫೆ ವಿವರಗಳು ಮತ್ತು ಕಾರ್ಯಸ್ಥಳದ ಆದ್ಯತೆಗಳು.",
+        "Café information": "ಕೆಫೆ ಮಾಹಿತಿ",
+        "Update your café identity and contact information anytime.": "ನಿಮ್ಮ ಕೆಫೆಯ ಹೆಸರು, ಗುರುತು ಮತ್ತು ಸಂಪರ್ಕ ಮಾಹಿತಿಯನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಿ.",
+        "Change café logo": "ಕೆಫೆಯ ಲೋಗೋ ಬದಲಾಯಿಸಿ",
+        "Square image recommended": "ಚೌಕಾಕಾರದ ಚಿತ್ರ ಸೂಕ್ತ",
+        "Café name": "ಕೆಫೆಯ ಹೆಸರು",
+        "Café mobile number": "ಕೆಫೆಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+        "Café email": "ಕೆಫೆಯ ಇಮೇಲ್",
+        "Opens at": "ತೆರೆಯುವ ಸಮಯ",
+        "Closes at": "ಮುಚ್ಚುವ ಸಮಯ",
+        "Tax address": "ತೆರಿಗೆ ವಿಳಾಸ",
+        "Live location": "ನೇರ ಸ್ಥಳ",
+        "Click the map or use your device location to set the café’s position.": "ಕೆಫೆಯ ಸ್ಥಳ ಹೊಂದಿಸಲು ನಕ್ಷೆಯನ್ನು ಕ್ಲಿಕ್ ಮಾಡಿ ಅಥವಾ ನಿಮ್ಮ ಸಾಧನದ ಸ್ಥಳ ಬಳಸಿ.",
+        "Use my location": "ನನ್ನ ಸ್ಥಳ ಬಳಸಿ",
+        "Save café details": "ಕೆಫೆ ವಿವರಗಳನ್ನು ಉಳಿಸಿ",
+        "Café hours": "ಕೆಫೆಯ ಸಮಯ",
+        "Café branches": "ಕೆಫೆಯ ಶಾಖೆಗಳು",
+        "Manage locations and whether each branch is currently active.": "ಶಾಖೆಗಳ ಸ್ಥಳ ಮತ್ತು ಅವುಗಳ ಸಕ್ರಿಯ ಸ್ಥಿತಿಯನ್ನು ನಿರ್ವಹಿಸಿ.",
+        "Add a branch": "ಶಾಖೆ ಸೇರಿಸಿ",
+        "Workspace preferences": "ಕಾರ್ಯಸ್ಥಳದ ಆದ್ಯತೆಗಳು",
+        "Make Daybreak feel right for your team.": "ನಿಮ್ಮ ತಂಡಕ್ಕೆ ತಕ್ಕಂತೆ Daybreak ಅನ್ನು ರೂಪಿಸಿ.",
+        "Workspace design": "ಕಾರ್ಯಸ್ಥಳದ ವಿನ್ಯಾಸ",
+        "Choose an accent palette for your workspace": "ಕಾರ್ಯಸ್ಥಳಕ್ಕೆ ಬಣ್ಣದ ವಿನ್ಯಾಸ ಆಯ್ಕೆಮಾಡಿ",
+        "Garden": "ಉದ್ಯಾನ",
+        "Coastal": "ಕರಾವಳಿ",
+        "Terracotta": "ಟೆರಾಕೋಟಾ",
+        "Lavender": "ಲ್ಯಾವೆಂಡರ್",
+        "Language": "ಭಾಷೆ",
+        "Choose your display language": "ಪ್ರದರ್ಶನ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
+        "Background photo": "ಹಿನ್ನೆಲೆ ಚಿತ್ರ",
+        "Customize the dashboard backdrop": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಹಿನ್ನೆಲೆಯನ್ನು ಬದಲಾಯಿಸಿ",
+        "Choose photo": "ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಿ",
+        "Reset background": "ಹಿನ್ನೆಲೆ ಮರುಹೊಂದಿಸಿ",
+        "Return to the default light canvas": "ಡೀಫಾಲ್ಟ್ ತಿಳಿ ಹಿನ್ನೆಲೆಗೆ ಹಿಂತಿರುಗಿ",
+        "Reset": "ಮರುಹೊಂದಿಸಿ",
+        "Open Daybreak on your phone": "ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ Daybreak ತೆರೆಯಿರಿ",
+        "Scan this code with your phone camera to open the website.": "ವೆಬ್‌ಸೈಟ್ ತೆರೆಯಲು ನಿಮ್ಮ ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಈ ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
+        "Copy website link": "ವೆಬ್‌ಸೈಟ್ ಲಿಂಕ್ ನಕಲಿಸಿ",
+        "To create a phone QR, run python .\\mobile_preview_server.py and reopen the Wi-Fi address it prints. Keep both devices on the same Wi-Fi.": "ಫೋನ್ QR ರಚಿಸಲು python .\\mobile_preview_server.py ಚಲಾಯಿಸಿ ಮತ್ತು ಅದು ತೋರಿಸುವ Wi-Fi ವಿಳಾಸವನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ. ಎರಡೂ ಸಾಧನಗಳನ್ನು ಒಂದೇ Wi-Fi ಗೆ ಸಂಪರ್ಕಿಸಿ.",
+        "This address works only on this computer. Open the Wi-Fi address printed by mobile_preview_server.py to make a phone QR.": "ಈ ವಿಳಾಸ ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಫೋನ್ QR ರಚಿಸಲು mobile_preview_server.py ತೋರಿಸುವ Wi-Fi ವಿಳಾಸವನ್ನು ತೆರೆಯಿರಿ.",
+        "Done": "ಮುಗಿದಿದೆ",
+        "Café details saved.": "ಕೆಫೆ ವಿವರಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.",
+        "Owner profile saved.": "ಮಾಲೀಕರ ಪ್ರೊಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ.",
+        "Language preference saved.": "ಭಾಷೆಯ ಆದ್ಯತೆ ಉಳಿಸಲಾಗಿದೆ.",
+        "Workspace design updated.": "ಕಾರ್ಯಸ್ಥಳದ ವಿನ್ಯಾಸ ನವೀಕರಿಸಲಾಗಿದೆ.",
+        "Workspace branch": "ಕಾರ್ಯಸ್ಥಳದ ಶಾಖೆ",
+        "Workspace language": "ಕಾರ್ಯಸ್ಥಳದ ಭಾಷೆ",
+        "Workspace branch updated.": "ಕಾರ್ಯಸ್ಥಳದ ಶಾಖೆ ನವೀಕರಿಸಲಾಗಿದೆ.",
+        "No phone added": "ಫೋನ್ ಸಂಖ್ಯೆ ಸೇರಿಸಿಲ್ಲ",
+        "No shift recorded today": "ಇಂದು ಯಾವುದೇ ಪಾಳಿ ದಾಖಲಾಗಿಲ್ಲ",
+        "In": "ಪ್ರಾರಂಭ",
+        "Last shift": "ಕೊನೆಯ ಪಾಳಿ",
+        "of": "ರಲ್ಲಿ",
+        "team members on shift": "ತಂಡದ ಸದಸ್ಯರು ಪಾಳಿಯಲ್ಲಿದ್ದಾರೆ",
+        "present today": "ಇಂದು ಹಾಜರು",
+        "remaining": "ಉಳಿದವರು"
+      };
+      Object.keys(kannadaTranslations).forEach(phrase => {
+        translations[phrase] = translations[phrase] || {};
+        translations[phrase]["ಕನ್ನಡ"] = kannadaTranslations[phrase];
+      });
+      function t(text) { return (translations[text] && translations[text][state.language]) || text; }
+      function applyLanguage() {
+        const locale = localeCodes[state.language] || "en";
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
+          const original = originalTextNodes.get(node);
+          const trimmed = original.trim();
+          if (!trimmed) continue;
+          const translated = t(trimmed);
+          node.nodeValue = original.replace(trimmed, translated);
+        }
+        document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(element => {
+          const saved = originalAttributes.get(element) || {};
+          ["placeholder", "title", "aria-label"].forEach(attribute => {
+            if (!element.hasAttribute(attribute)) return;
+            if (saved[attribute] === undefined) saved[attribute] = element.getAttribute(attribute);
+            element.setAttribute(attribute, t(saved[attribute]));
+          });
+          originalAttributes.set(element, saved);
+        });
+      }
+      function loadState(backendState) {
+        const saved = arguments.length ? backendState : null;
+        if (!saved) {
+          const initial = JSON.parse(JSON.stringify(seed));
+          initial.staff.forEach(member => {
+            if (member.status === "on" && !member.shiftStartedAt) {
+              const match = /^(\d{1,2}):(\d{2})/.exec(member.since || "");
+              const started = new Date();
+              if (match) started.setHours(Number(match[1]), Number(match[2]), 0, 0);
+              member.shiftStartedAt = started.toISOString();
+            }
+          });
+          return initial;
+        }
+        if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+          throw new Error("The authenticated workspace data is not a valid object.");
+        }
+        const languageAliases = { Hindi: "Hindi", "हिन्दी": "Hindi", Kannada: "ಕನ್ನಡ", "ಕನ್ನಡ": "ಕನ್ನಡ", "Español": "Español", "Français": "Français" };
+        const branches = Array.isArray(saved.branches) ? saved.branches : seed.branches;
+        return Object.assign({}, JSON.parse(JSON.stringify(seed)), saved, {
+          owner: Object.assign({}, seed.owner, saved.owner),
+          cafe: Object.assign({}, seed.cafe, saved.cafe),
+          language: languageAliases[saved.language] || saved.language || "English",
+          branches: branches,
+          currentBranch: saved.currentBranch || ((branches.find(branch => branch.active) || {}).name || ""),
+          staff: (Array.isArray(saved.staff) ? saved.staff : seed.staff).map(member => {
+            if (member.status === "on" && !member.shiftStartedAt && member.since) {
+              const match = /^(\d{1,2}):(\d{2})/.exec(member.since);
+              const started = new Date();
+              if (match) started.setHours(Number(match[1]), Number(match[2]), 0, 0);
+              member.shiftStartedAt = started.toISOString();
+            }
+            const account = String(member.accountNumber || member.bank || "").trim();
+            member.accountNumber = account ? "•••• " + account.replace(/[\s-]/g, "").slice(-4) : "";
+            delete member.bank;
+            return member;
+          }),
+          attendance: saved.attendance || {}
+        });
+      }
+      function saveState() {
+        if (!CafeStorage.getActiveUser()) {
+          updateStorageUi();
+          return false;
+        }
+        try {
+          CafeStorage.saveUserData(state);
+          if (backendEnabled && backendReady) queueWorkspaceSave();
+          updateStorageUi();
+          return true;
+        } catch (error) {
+          notify(error.message, true);
+          updateStorageUi(error.message);
+          return false;
+        }
+      }
+      function emptyWorkspaceState() {
+        const empty = JSON.parse(JSON.stringify(seed));
+        empty.owner = { name: "Owner", phone: "", email: "", photo: "" };
+        empty.cafe = { name: "Your Café", phone: "", email: "", address: "", location: "", logo: "", active: true, openTime: "07:00 AM", closeTime: "09:00 PM" };
+        empty.branches = [];
+        empty.currentBranch = "";
+        empty.staff = [];
+        empty.attendance = {};
+        return empty;
+      }
+      function updateStorageUi(errorMessage) {
+        const status = document.getElementById("storageStatus");
+        const activeUser = CafeStorage.getActiveUser();
+        const exportButton = document.getElementById("exportWorkspaceData");
+        const importInput = document.getElementById("importWorkspaceData");
+        const clearButton = document.getElementById("clearWorkspaceData");
+        const migrateButton = document.getElementById("migrateLegacyData");
+        const storageStatus = CafeStorage.getStorageStatus();
+        const enabled = !!activeUser && storageStatus.available;
+        exportButton.disabled = !enabled;
+        importInput.disabled = !enabled;
+        clearButton.disabled = !enabled;
+        document.getElementById("importWorkspaceLabel").setAttribute("aria-disabled", String(!enabled));
+        let legacyAvailable = false;
+        try {
+          legacyAvailable = CafeStorage.hasUnclaimedLegacyData();
+        } catch (error) {
+          errorMessage = error.message;
+        }
+        migrateButton.hidden = !enabled || !legacyAvailable;
+        status.textContent = errorMessage || (!storageStatus.available
+          ? storageStatus.message
+          : activeUser
+          ? "Saved locally for " + activeUser.email + "."
+          : backendEnabled
+            ? "Sign in to load or save personal workspace data."
+            : backendAvailabilityMessage || "Preview only. Sign-in and personal data saving require the café authentication backend.");
+      }
+      function workspaceRequest(path, options) {
+        const requestOptions = options || {};
+        const headers = {};
+        if (requestOptions.body) headers["Content-Type"] = "application/json";
+        return fetch(path, {
+          method: requestOptions.method || "GET",
+          headers: headers,
+          body: requestOptions.body ? JSON.stringify(requestOptions.body) : undefined,
+          credentials: "same-origin",
+          cache: "no-store"
+        }).then(async response => {
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            const error = new Error(result.error || "Café backend request failed (" + response.status + ").");
+            error.status = response.status;
+            throw error;
+          }
+          return result;
+        }).catch(error => {
+          if (error instanceof TypeError) throw new Error("Cannot reach the café backend. Check that mobile_preview_server.py is running.");
+          throw error;
+        });
+      }
+      function setWorkspaceSyncStatus(message, isError) {
+        const status = document.getElementById("workspaceSyncStatus");
+        status.hidden = !backendReady;
+        status.textContent = message;
+        status.classList.toggle("error", !!isError);
+      }
+      function sessionUserId(user) {
+        return String(user && (user.id || user.userId || user.sub) || "").trim();
+      }
+      async function writeWorkspaceSnapshot(snapshot) {
+        const activeUser = CafeStorage.getActiveUser();
+        const session = await workspaceRequest("/api/session");
+        if (!activeUser || sessionUserId(session.user) !== activeUser.id) {
+          const error = new Error("The authenticated account changed. The pending workspace update was not sent.");
+          error.status = 401;
+          throw error;
+        }
+        return workspaceRequest("/api/workspace", {
+          method: "PUT",
+          body: { revision: backendRevision, state: JSON.parse(snapshot) }
+        });
+      }
+      function queueWorkspaceSave() {
+        backendPendingSnapshot = JSON.stringify(state);
+        window.clearTimeout(backendSaveTimer);
+        backendSaveTimer = window.setTimeout(flushWorkspaceSave, 250);
+        setWorkspaceSyncStatus("Saving…", false);
+      }
+      async function flushWorkspaceSave() {
+        if (backendSaving || !backendReady || !backendPendingSnapshot) return;
+        backendSaving = true;
+        window.clearTimeout(backendSaveTimer);
+        backendSaveTimer = 0;
+        try {
+          while (backendPendingSnapshot) {
+            const snapshot = backendPendingSnapshot;
+            backendPendingSnapshot = "";
+            try {
+              const result = await writeWorkspaceSnapshot(snapshot);
+              backendRevision = result.revision;
+              setWorkspaceSyncStatus("Shared data saved", false);
+            } catch (error) {
+              if (error.status === 409) {
+                backendPendingSnapshot = "";
+                try {
+                  const latest = await workspaceRequest("/api/workspace");
+                  backendRevision = latest.revision;
+                  if (latest.state) {
+                    state = loadState(latest.state);
+                    CafeStorage.saveUserData(state);
+                  }
+                  renderAll();
+                  setWorkspaceSyncStatus("Reloaded changes from another device", true);
+                  notify("Another device changed the workspace. Its latest data was loaded; reapply your edit if needed.", true);
+                } catch (reloadError) {
+                  setWorkspaceSyncStatus("Conflict — reconnect to reload", true);
+                  notify(reloadError.message, true);
+                }
+              } else if (error.status === 401) {
+                backendPendingSnapshot = "";
+                backendReady = false;
+                showWorkspaceGate("Your session expired. Sign in again; any unsaved change must be reapplied.");
+              } else if ([400, 413, 415].includes(error.status)) {
+                setWorkspaceSyncStatus("Save rejected", true);
+                notify(error.message, true);
+              } else {
+                backendPendingSnapshot = snapshot;
+                setWorkspaceSyncStatus("Save failed — retrying", true);
+                notify(error.message, true);
+              }
+              break;
+            }
+          }
+        } finally {
+          backendSaving = false;
+          if (backendPendingSnapshot) backendSaveTimer = window.setTimeout(flushWorkspaceSave, 2000);
+        }
+      }
+      async function refreshWorkspaceFromServer() {
+        if (document.hidden || !backendReady || backendPolling || backendSaving || backendPendingSnapshot || backendSaveTimer) return;
+        const active = document.activeElement;
+        if (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
+        backendPolling = true;
+        try {
+          const session = await workspaceRequest("/api/session");
+          const activeUser = CafeStorage.getActiveUser();
+          if (!activeUser || sessionUserId(session.user) !== activeUser.id) {
+            await connectWorkspace();
+            return;
+          }
+          const latest = await workspaceRequest("/api/workspace");
+          if (latest.revision !== backendRevision && latest.state) {
+            state = loadState(latest.state);
+            CafeStorage.saveUserData(state);
+            backendRevision = latest.revision;
+            renderAll();
+            setWorkspaceSyncStatus("Updated from another device", false);
+          }
+        } catch (error) {
+          if (error.status === 401) {
+            backendReady = false;
+            showWorkspaceGate("Your session expired. Sign in again.");
+          } else {
+            setWorkspaceSyncStatus("Backend unavailable", true);
+          }
+        } finally {
+          backendPolling = false;
+        }
+      }
+      async function connectWorkspace() {
+        backendReady = false;
+        backendPendingSnapshot = "";
+        window.clearTimeout(backendSaveTimer);
+        backendSaveTimer = 0;
+        CafeStorage.deactivateUser();
+        state = loadState();
+        renderAll();
+        const session = await workspaceRequest("/api/session");
+        const localRecord = CafeStorage.initializeUserStorage(session.user);
+        state = loadState(localRecord ? localRecord.data : null);
+        const remote = await workspaceRequest("/api/workspace");
+        const verifiedSession = await workspaceRequest("/api/session");
+        if (sessionUserId(verifiedSession.user) !== sessionUserId(session.user)) {
+          throw new Error("The authenticated account changed while loading. Sign in again before continuing.");
+        }
+        backendRevision = remote.revision;
+        if (remote.state) {
+          state = loadState(remote.state);
+        }
+        CafeStorage.saveUserData(state);
+        backendReady = true;
+        document.getElementById("workspaceGate").hidden = true;
+        document.getElementById("workspaceLogout").hidden = false;
+        setWorkspaceSyncStatus("Signed in as " + session.user.email, false);
+        renderAll();
+        updateBiometricStatus();
+      }
+      function showWorkspaceGate(message) {
+        backendReady = false;
+        backendPendingSnapshot = "";
+        window.clearTimeout(backendSaveTimer);
+        backendSaveTimer = 0;
+        CafeStorage.deactivateUser();
+        biometricAdminToken = "";
+        biometricEnrollments = new Set();
+        biometricRecords = [];
+        biometricMonthlyHours = {};
+        state = loadState();
+        document.getElementById("workspaceGate").hidden = false;
+        document.getElementById("workspaceLogout").hidden = true;
+        document.getElementById("workspaceSyncStatus").hidden = true;
+        document.getElementById("workspaceGateStatus").textContent = message || "";
+        renderAll();
+      }
+      function enterPreviewMode() {
+        backendEnabled = false;
+        backendReady = false;
+        backendAvailabilityMessage = "Preview mode: this server has no /api/session authentication endpoint. Sign-in, cloud sync, and personal data saving are unavailable.";
+        backendPendingSnapshot = "";
+        window.clearTimeout(backendSaveTimer);
+        backendSaveTimer = 0;
+        CafeStorage.deactivateUser();
+        state = loadState();
+        document.getElementById("workspaceGate").hidden = true;
+        document.getElementById("workspaceLogout").hidden = true;
+        document.getElementById("workspaceSyncStatus").hidden = true;
+        renderAll();
+        updateBiometricStatus();
+      }
+      function normalizeWorkspaceBackup(data) {
+        const appName = data && (typeof data.app === "string" ? data.app : data.app.name);
+        const source = data && (data.data || data.state);
+        if (!data || (appName !== "daybreak-cafe" && appName !== "Daybreak Cafe") || data.schemaVersion !== 1 || !source) throw new Error("This is not a supported café workspace backup.");
+        if (!source.owner || typeof source.owner !== "object" || Array.isArray(source.owner) ||
+            !source.cafe || typeof source.cafe !== "object" || Array.isArray(source.cafe) || !Array.isArray(source.staff)) {
+          throw new Error("The backup is missing owner, café, or staff data.");
+        }
+        const image = value => typeof value === "string" && value.length < 12000000 && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(value) ? value : "";
+        const staffIds = new Set();
+        const staff = source.staff.map(member => {
+          if (!member || typeof member !== "object" || typeof member.id !== "string" || !member.id || typeof member.name !== "string" || !member.name.trim()) {
+            throw new Error("The backup contains an invalid staff profile.");
+          }
+          if (staffIds.has(member.id)) throw new Error("The backup contains duplicate staff IDs.");
+          staffIds.add(member.id);
+          const payType = ["monthly", "hourly", "daily"].includes(member.payType) ? member.payType : "monthly";
+          const rate = Number(member.rate), hours = Number(member.hours);
+          return {
+            id: member.id, name: member.name, phone: String(member.phone || ""), role: String(member.role || ""),
+            payType: payType, rate: Number.isFinite(rate) && rate >= 0 ? rate : 0,
+            accountNumber: (function () {
+              const account = String(member.accountNumber || member.bank || "").trim();
+              return account ? "•••• " + account.replace(/[\s-]/g, "").slice(-4) : "";
+            })(),
+            hours: Number.isFinite(hours) && hours >= 0 ? hours : 0,
+            status: member.status === "on" ? "on" : "off",
+            since: String(member.since || ""), shiftStartedAt: String(member.shiftStartedAt || ""),
+            lastShift: member.lastShift && typeof member.lastShift === "object" ? {
+              startAt: String(member.lastShift.startAt || ""), endAt: String(member.lastShift.endAt || ""),
+              hours: Math.max(0, Number(member.lastShift.hours) || 0)
+            } : null
+          };
+        });
+        const attendance = {};
+        if (source.attendance && typeof source.attendance === "object" && !Array.isArray(source.attendance)) {
+          Object.keys(source.attendance).forEach(date => {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !source.attendance[date] || typeof source.attendance[date] !== "object") return;
+            attendance[date] = {};
+            Object.keys(source.attendance[date]).forEach(id => {
+              const status = source.attendance[date][id];
+              if (staffIds.has(id) && ["P", "A", "H"].includes(status)) attendance[date][id] = status;
+            });
+          });
+        }
+        const branches = Array.isArray(source.branches)
+          ? source.branches.filter(branch => branch && typeof branch.name === "string" && branch.name.trim()).map(branch => ({ name: branch.name.trim(), active: branch.active !== false }))
+          : seed.branches;
+        const cafe = Object.assign({}, seed.cafe, source.cafe);
+        cafe.logo = image(cafe.logo);
+        const owner = Object.assign({}, seed.owner, source.owner);
+        owner.photo = image(owner.photo);
+        const themes = ["garden", "coastal", "terracotta", "lavender", "midnight"];
+        return {
+          owner: { name: String(owner.name || seed.owner.name), phone: String(owner.phone || ""), email: String(owner.email || ""), photo: owner.photo },
+          cafe: {
+            name: String(cafe.name || seed.cafe.name), phone: String(cafe.phone || ""), email: String(cafe.email || ""),
+            address: String(cafe.address || ""), location: String(cafe.location || ""), logo: cafe.logo,
+            active: cafe.active !== false, openTime: String(cafe.openTime || seed.cafe.openTime), closeTime: String(cafe.closeTime || seed.cafe.closeTime)
+          },
+          branches: branches,
+          currentBranch: String(source.currentBranch || ((branches.find(branch => branch.active) || {}).name || "")),
+          staff: staff,
+          attendance: attendance,
+          language: String(source.language || "English"),
+          background: image(source.background),
+          theme: themes.includes(source.theme) ? source.theme : "garden"
+        };
+      }
+      function notify(message, error) {
+        const toast = document.getElementById("toast");
+        toast.textContent = t(message);
+        toast.classList.toggle("error", !!error);
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+      function esc(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function initials(name) {
+        return String(name || "?").trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
+      }
+      function currentLocale() { return localeCodes[state.language] || "en"; }
+      function money(amount) {
+        return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount || 0);
+      }
+      function initializeTimeControls() {
+        ["cafeOpen", "cafeClose"].forEach(prefix => {
+          const hour = document.getElementById(prefix + "Hour");
+          const minute = document.getElementById(prefix + "Minute");
+          if (!hour.options.length) {
+            for (let value = 1; value <= 12; value++) hour.add(new Option(String(value).padStart(2, "0"), String(value).padStart(2, "0")));
+          }
+          if (!minute.options.length) {
+            for (let value = 0; value < 60; value++) minute.add(new Option(String(value).padStart(2, "0"), String(value).padStart(2, "0")));
+          }
+        });
+      }
+      function setTimeControl(prefix, value, fallback) {
+        const pattern = /^\s*(0?[1-9]|1[0-2]):([0-5]\d)\s*(AM|PM)\s*$/i;
+        const safeMatch = pattern.exec(value || "") || pattern.exec(fallback);
+        document.getElementById(prefix + "Hour").value = String(Number(safeMatch[1])).padStart(2, "0");
+        document.getElementById(prefix + "Minute").value = safeMatch[2];
+        document.getElementById(prefix + "Period").value = safeMatch[3].toUpperCase();
+      }
+      function getTimeControl(prefix) {
+        const hour = Number(document.getElementById(prefix + "Hour").value);
+        return String(hour).padStart(2, "0") + ":" + document.getElementById(prefix + "Minute").value + " " + document.getElementById(prefix + "Period").value;
+      }
+      function maskedAccountNumber(value) {
+        const account = String(value || "").trim();
+        return account ? "•••• " + account.slice(-4) : "—";
+      }
+      function avatarMarkup(name, photo, extra) {
+        return '<div class="avatar ' + (extra || "") + '">' + (photo ? '<img src="' + esc(photo) + '" alt="">' : esc(initials(name))) + '</div>';
+      }
+      function elapsedHours(member, now) {
+        const start = member.shiftStartedAt ? new Date(member.shiftStartedAt) : null;
+        if (!start || !Number.isFinite(start.getTime())) return 0;
+        return Math.max(0, (now.getTime() - start.getTime()) / 3600000);
+      }
+      function durationText(hours) {
+        const minutes = Math.max(0, Math.floor(hours * 60));
+        return Math.floor(minutes / 60) + "h " + String(minutes % 60).padStart(2, "0") + "m";
+      }
+      function currentShiftLabel(member) {
+        if (member.status === "on") {
+          const started = member.shiftStartedAt ? new Date(member.shiftStartedAt) : null;
+          const time = started && Number.isFinite(started.getTime()) ? biometricTime(started) : (member.since || "—");
+          return t("In") + " " + time + " · " + durationText(elapsedHours(member, new Date()));
+        }
+        if (member.lastShift && member.lastShift.startAt && member.lastShift.endAt) {
+          const start = new Date(member.lastShift.startAt), end = new Date(member.lastShift.endAt);
+          if (Number.isFinite(start.getTime()) && Number.isFinite(end.getTime())) {
+            return t("Last shift") + " " + biometricTime(start) + "–" + biometricTime(end) + " · " + durationText(member.lastShift.hours || 0);
+          }
+        }
+        return "No shift recorded today";
+      }
+      function updateShiftClocks() {
+        document.querySelectorAll("[data-shift-clock]").forEach(node => {
+          const member = state.staff.find(item => item.id === node.dataset.shiftClock);
+          if (member) node.textContent = currentShiftLabel(member);
+        });
+      }
+      function changeShiftStatus(member, status) {
+        if (member.status === status) return;
+        const now = new Date();
+        if (status === "on") {
+          member.status = "on";
+          member.shiftStartedAt = now.toISOString();
+          member.since = now.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
+        } else {
+          const start = member.shiftStartedAt ? new Date(member.shiftStartedAt) : null;
+          const worked = start && Number.isFinite(start.getTime()) ? Math.max(0, (now.getTime() - start.getTime()) / 3600000) : 0;
+          const rounded = Math.round(worked * 100) / 100;
+          member.hours = Math.round(((Number(member.hours) || 0) + rounded) * 100) / 100;
+          member.lastShift = { startAt: start && Number.isFinite(start.getTime()) ? start.toISOString() : now.toISOString(), endAt: now.toISOString(), hours: rounded };
+          member.status = "off";
+          member.shiftStartedAt = "";
+          member.since = "";
+          setAttendance(member.id, now, "P");
+        }
+      }
+      function attendanceFor(staffId, date) {
+        const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+        return (state.attendance[key] || {})[staffId] || "";
+      }
+      function setAttendance(staffId, date, status) {
+        const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+        state.attendance[key] = state.attendance[key] || {};
+        if (status) state.attendance[key][staffId] = status;
+        else delete state.attendance[key][staffId];
+        saveState();
+      }
+      function payrollFor(member) {
+        if (member.payType === "monthly") return Number(member.rate) || 0;
+        const days = daysInMonth();
+        const entries = Object.keys(state.attendance).filter(k => k.startsWith(monthKey)).reduce((acc, key) => {
+          const status = (state.attendance[key] || {})[member.id];
+          if (status === "P") acc += 1;
+          if (status === "H") acc += .5;
+          return acc;
+        }, 0);
+        return member.payType === "hourly"
+          ? (Number(member.rate) || 0) * trackedHours(member)
+          : (Number(member.rate) || 0) * Math.min(days, entries);
+      }
+      function daysInMonth() { return new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate(); }
+      function trackedHours(member) {
+        return biometricEnrollments.has(member.id)
+          ? Number(biometricMonthlyHours[member.id]) || 0
+          : Number(member.hours) || 0;
+      }
+      function teamHours() { return state.staff.reduce((sum, member) => sum + trackedHours(member), 0); }
+      function totalPayroll() { return state.staff.reduce((sum, member) => sum + payrollFor(member), 0); }
+      function renderAvatar() {
+        const side = document.getElementById("sideAvatar"), top = document.getElementById("topAvatar"), owner = document.getElementById("ownerAvatar");
+        [side, top, owner].forEach(el => { el.innerHTML = state.owner.photo ? '<img src="' + esc(state.owner.photo) + '" alt="">' : esc(initials(state.owner.name)); });
+      }
+      function renderBranches() {
+        const selects = ["cafeSwitcher", "workspaceBranchSelect", "mobileBranchSelect"].map(id => document.getElementById(id));
+        const list = document.getElementById("branchList");
+        const activeBranches = state.branches.filter(branch => branch.active);
+        if (!activeBranches.some(branch => branch.name === state.currentBranch)) {
+          state.currentBranch = activeBranches.length ? activeBranches[0].name : "";
+          saveState();
+        }
+        selects.forEach(select => {
+          select.innerHTML = activeBranches.map(branch => '<option value="' + esc(branch.name) + '">' + esc(branch.name) + '</option>').join("") || '<option value="">' + t("No active branches") + '</option>';
+          select.value = state.currentBranch;
+          select.disabled = activeBranches.length === 0;
+        });
+        list.innerHTML = state.branches.map((b, i) => '<div class="branch-item"><span>' + esc(b.name) + '</span><span class="pill ' + (b.active ? "" : "off") + '">' + (b.active ? t("Active") : t("Inactive")) + '</span><input class="switch branch-toggle" data-index="' + i + '" type="checkbox" ' + (b.active ? "checked" : "") + ' aria-label="' + esc(t("Toggle") + " " + b.name + " " + t("branch")) + '"><button class="icon-button remove-branch" data-index="' + i + '" aria-label="' + esc(t("Remove") + " " + b.name) + '" style="font-size:15px">×</button></div>').join("") || '<div class="empty">' + t("No branches added yet.") + '</div>';
+        document.getElementById("cafeActive").checked = !!state.cafe.active;
+        document.getElementById("cafeStatusLabel").innerHTML = state.cafe.active ? '<i class="status-dot"></i>Live &amp; active' : '<span style="color:#909890">○ Inactive</span>';
+      }
+      function renderOverview() {
+        const on = state.staff.filter(s => s.status === "on").length;
+        document.getElementById("metricStaff").textContent = state.staff.length;
+        document.getElementById("metricShift").innerHTML = on + ' <span style="font:12px system-ui;color:#879189">/ ' + state.staff.length + '</span>';
+        document.getElementById("metricHours").textContent = teamHours() + "h";
+        document.getElementById("metricPayroll").textContent = money(totalPayroll());
+        document.getElementById("dashboardPayroll").textContent = money(totalPayroll());
+        document.getElementById("greetingName").textContent = state.owner.name.split(/\s+/)[0] || "there";
+        document.getElementById("sideOwner").textContent = state.owner.name;
+        document.getElementById("todayStaffNote").textContent = on + " " + t("of") + " " + state.staff.length + " " + t("team members on shift");
+        document.getElementById("dashboardHours").textContent = t("Café hours") + ": " + state.cafe.openTime + " – " + state.cafe.closeTime;
+        document.getElementById("monthLabel").textContent = today.toLocaleString(currentLocale(), { month: "long", year: "numeric" });
+        const present = state.staff.filter(s => attendanceFor(s.id, today) === "P" || s.status === "on").length;
+        document.getElementById("attendanceProgress").innerHTML = state.staff.length
+          ? '<div class="attendance-progress"><div class="progress-head"><span>' + t("Today’s attendance") + '</span><strong>' + Math.round(present / state.staff.length * 100) + '%</strong></div><div class="progress"><i style="width:' + Math.round(present / state.staff.length * 100) + '%"></i></div></div><div class="progress-head"><span>' + present + ' ' + t("present today") + '</span><span>' + (state.staff.length - present) + ' ' + t("remaining") + '</span></div>'
+          : '<div class="empty">Add staff to see your attendance snapshot.</div>';
+        document.getElementById("dashboardStaff").innerHTML = state.staff.map(s => '<div class="staff-row">' + avatarMarkup(s.name) + '<div class="staff-info"><strong>' + esc(s.name) + '</strong><small>' + esc(s.role || "Staff") + '</small><small class="shift-detail" data-shift-clock="' + esc(s.id) + '">' + esc(currentShiftLabel(s)) + '</small></div><span class="pill ' + (s.status === "on" ? "" : "off") + '">' + (s.status === "on" ? "On shift" : "Off shift") + '</span><button class="btn small punch-btn" data-id="' + esc(s.id) + '" ' + (biometricEnrollments.has(s.id) ? 'disabled title="Use the fingerprint machine to record this shift"' : "") + '>' + (s.status === "on" ? "Check out" : "Check in") + '</button></div>').join("") || '<div class="empty">No staff members yet. Add your first team member.</div>';
+      }
+      function biometricRequest(path, options) {
+        const requestOptions = options || {};
+        const headers = { "Content-Type": "application/json" };
+        if (requestOptions.adminToken) headers["X-Admin-Token"] = requestOptions.adminToken;
+        return fetch(path, {
+          method: requestOptions.method || "GET",
+          headers: headers,
+          body: requestOptions.body ? JSON.stringify(requestOptions.body) : undefined,
+          cache: "no-store"
+        }).then(async response => {
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || "Biometric service request failed (" + response.status + ").");
+          return result;
+        }).catch(error => {
+          if (error instanceof TypeError) throw new Error("Cannot reach the biometric server. Open the site through the local server and check its status.");
+          throw error;
+        });
+      }
+      function biometricTime(value) {
+        const date = value instanceof Date ? value : new Date(value);
+        const options = { hour: "2-digit", minute: "2-digit" };
+        if (biometricStatus.timeZone) options.timeZone = biometricStatus.timeZone;
+        try {
+          return date.toLocaleTimeString(currentLocale(), options);
+        } catch (error) {
+          return date.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
+        }
+      }
+      function renderBiometricStatus() {
+        const pill = document.getElementById("biometricStatusPill");
+        pill.textContent = biometricStatus.online ? (biometricStatus.model || "Machine online") : "Machine offline";
+        pill.classList.toggle("off", !biometricStatus.online);
+        document.getElementById("biometricStatusMessage").textContent = biometricStatus.message +
+          (biometricStatus.timeZone ? " · Café time zone: " + biometricStatus.timeZone : "");
+      }
+      function renderBiometricAudit(entries) {
+        document.getElementById("biometricAudit").innerHTML = (entries || []).map(entry =>
+          '<div class="biometric-audit-item"><strong>' + esc(entry.action) + " · " + esc(entry.staff_id) + " · " + esc(entry.day) + '</strong><span>' +
+          esc(entry.actor) + " · " + esc(entry.occurred_at) + " · " + esc(entry.reason) + '</span><div>Before: ' + esc(entry.before_json) + '</div><div>After: ' + esc(entry.after_json) + '</div></div>'
+        ).join("");
+      }
+      async function loadBiometricAdminData() {
+        const month = document.getElementById("attendanceMonth").value || monthKey;
+        const headers = { adminToken: biometricAdminToken };
+        const results = await Promise.all([
+          biometricRequest("/api/biometric/enrollments", headers),
+          biometricRequest("/api/attendance?month=" + encodeURIComponent(month), headers),
+          biometricRequest("/api/audit", headers)
+        ]);
+        biometricEnrollments = new Set(results[0].enrollments.map(item => item.staff_id));
+        biometricRecords = results[1].records || [];
+        biometricMonthlyHours = results[1].monthlyHours || {};
+        const openShifts = new Map((results[1].currentShifts || []).map(item => [item.staffId, item]));
+        state.staff.forEach(member => {
+          if (!biometricEnrollments.has(member.id)) return;
+          const openShift = openShifts.get(member.id);
+          member.status = openShift ? "on" : "off";
+          member.shiftStartedAt = openShift ? openShift.checkIn : "";
+          member.since = openShift ? biometricTime(openShift.checkIn) : "";
+          member.hours = Number(biometricMonthlyHours[member.id]) || 0;
+        });
+        biometricRecords.forEach(record => {
+          if (!biometricEnrollments.has(record.staffId)) return;
+          state.attendance[record.date] = state.attendance[record.date] || {};
+          if (record.status) state.attendance[record.date][record.staffId] = record.status;
+          else delete state.attendance[record.date][record.staffId];
+        });
+        renderBiometricAudit(results[2].entries);
+        document.getElementById("attendanceCorrectionForm").hidden = false;
+        renderAll();
+      }
+      async function updateBiometricStatus() {
+        if (window.location.protocol === "file:" || !backendEnabled) {
+          biometricStatus = {
+            online: false,
+            message: backendAvailabilityMessage || "This preview cannot reach a biometric connector. Open the hosted app with its backend service running."
+          };
+          renderBiometricStatus();
+          return;
+        }
+        try {
+          biometricStatus = await biometricRequest("/api/biometric/status");
+          renderBiometricStatus();
+          if (biometricAdminToken) {
+            try {
+              await loadBiometricAdminData();
+            } catch (error) {
+              biometricAdminToken = "";
+              biometricEnrollments = new Set();
+              document.getElementById("attendanceCorrectionForm").hidden = true;
+              document.getElementById("biometricStatusMessage").textContent = "Administrator authorization expired or failed: " + error.message;
+              renderAll();
+            }
+          }
+        } catch (error) {
+          biometricStatus = { online: false, message: error.message };
+          renderBiometricStatus();
+        }
+      }
+      async function authorizeBiometricAdmin() {
+        const token = document.getElementById("biometricAdminToken").value.trim();
+        if (!token) { notify("Enter the administrator API token.", true); return; }
+        try {
+          await biometricRequest("/api/biometric/enrollments", { adminToken: token });
+          biometricAdminToken = token;
+          document.getElementById("biometricAdminToken").value = "";
+          await loadBiometricAdminData();
+          notify("Biometric administrator authorized.");
+        } catch (error) {
+          biometricAdminToken = "";
+          document.getElementById("attendanceCorrectionForm").hidden = true;
+          document.getElementById("biometricStatusMessage").textContent = error.message;
+          notify(error.message, true);
+        }
+      }
+      function renderStaff() {
+        const filter = document.getElementById("staffFilter").value;
+        const members = state.staff.filter(s => filter === "all" || s.status === filter);
+        document.getElementById("staffCountNote").textContent = state.staff.length + " team member" + (state.staff.length === 1 ? "" : "s");
+        document.getElementById("staffTable").innerHTML = members.map(s => {
+          const enrolled = biometricEnrollments.has(s.id);
+          const disabled = !biometricStatus.online || !biometricAdminToken;
+          return '<tr><td><div class="person-cell">' + avatarMarkup(s.name) + '<div><strong>' + esc(s.name) + '</strong><div class="secondary" style="font-size:10px;margin-top:3px">' + esc(s.phone || "No phone added") + '</div></div></div></td><td>' + esc(s.role || "—") + '</td><td>' + esc(maskedAccountNumber(s.accountNumber || s.bank)) + '</td><td style="text-transform:capitalize">' + esc(s.payType) + '</td><td>' + money(s.rate) + (s.payType === "hourly" ? "/hr" : s.payType === "daily" ? "/day" : "/mo") + '</td><td>' + trackedHours(s) + 'h</td><td><span class="pill ' + (s.status === "on" ? "" : "off") + '">' + (s.status === "on" ? "On shift" : "Off shift") + '</span><div class="shift-detail" data-shift-clock="' + esc(s.id) + '">' + esc(currentShiftLabel(s)) + '</div></td><td><button class="btn small enroll-biometric" data-id="' + esc(s.id) + '" ' + (disabled ? "disabled" : "") + '>' + (enrolled ? "Re-enroll" : "Enroll") + '</button><div class="shift-detail">' + (enrolled ? "Enrolled" : "Not enrolled") + '</div></td><td><div class="actions-cell"><button class="btn small punch-btn" data-id="' + esc(s.id) + '" ' + (enrolled ? 'disabled title="Use the fingerprint machine to record this shift"' : "") + '>' + (s.status === "on" ? "Check out" : "Check in") + '</button><button class="btn small edit-staff" data-id="' + esc(s.id) + '">Edit</button><button class="btn small danger delete-staff" data-id="' + esc(s.id) + '" aria-label="Delete ' + esc(s.name) + '" title="Delete staff member">Delete</button></div></td></tr>';
+        }).join("") || '<tr><td colspan="9" class="empty">No staff found.</td></tr>';
+      }
+      function renderAttendance() {
+        const monthSelect = document.getElementById("attendanceMonth");
+        if (!monthSelect.options.length) {
+          for (let offset = -5; offset <= 0; offset++) {
+            const d = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+            const value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+            monthSelect.add(new Option(d.toLocaleString(currentLocale(), { month: "long", year: "numeric" }), value));
+          }
+          monthSelect.value = monthKey;
+        }
+        Array.from(monthSelect.options).forEach(option => {
+          const value = option.value.split("-").map(Number);
+          option.textContent = new Date(value[0], value[1] - 1, 1).toLocaleString(currentLocale(), { month: "long", year: "numeric" });
+        });
+        const parts = monthSelect.value.split("-").map(Number), year = parts[0], month = parts[1] - 1;
+        const count = new Date(year, month + 1, 0).getDate();
+        const correctionStaff = document.getElementById("correctionStaff");
+        const selectedStaff = correctionStaff.value;
+        correctionStaff.innerHTML = state.staff.map(member => '<option value="' + esc(member.id) + '">' + esc(member.name) + '</option>').join("");
+        if (state.staff.some(member => member.id === selectedStaff)) correctionStaff.value = selectedStaff;
+        const correctionDate = document.getElementById("correctionDate");
+        if (!correctionDate.value) correctionDate.value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+        const remoteRecords = new Map(biometricRecords.map(record => [record.staffId + "|" + record.date, record]));
+        let head = "<tr><th>Staff member</th>";
+        for (let day = 1; day <= count; day++) head += "<th>" + day + "</th>";
+        head += "<th>Summary</th><th>Worked hours</th></tr>";
+        document.getElementById("attendanceHead").innerHTML = head;
+        document.getElementById("attendanceBody").innerHTML = state.staff.map(s => {
+          let cells = "", p = 0, a = 0, h = 0;
+          for (let day = 1; day <= count; day++) {
+            const date = new Date(year, month, day);
+            const dateKey = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+            const biometricRecord = remoteRecords.get(s.id + "|" + dateKey);
+            const status = biometricRecord ? biometricRecord.status : attendanceFor(s.id, date);
+            if (status === "P") p++; else if (status === "A") a++; else if (status === "H") h++;
+            const mark = status === "P" ? "P" : status === "A" ? "A" : status === "H" ? "½" : "·";
+            const cls = status === "A" ? "absent" : status === "H" ? "half" : status === "P" ? "" : "empty-mark";
+            const timeLabel = biometricRecord ? [
+              biometricRecord.checkIn ? "In " + biometricTime(biometricRecord.checkIn) : "",
+              biometricRecord.checkOut ? "Out " + biometricTime(biometricRecord.checkOut) : "",
+              biometricRecord.workedHours ? Number(biometricRecord.workedHours).toFixed(2) + "h" : "",
+              biometricRecord.checkIn && !biometricRecord.checkOut && s.status === "on" ? "On shift" : ""
+            ].filter(Boolean).join(" · ") : "";
+            cells += '<td><button class="mark ' + cls + '" data-staff="' + esc(s.id) + '" data-day="' + day + '" data-month="' + (month + 1) + '" data-year="' + year + '" ' + (biometricRecord ? 'disabled title="Biometric record' + (timeLabel ? ": " + esc(timeLabel) : "") + '"' : "") + ' aria-label="' + esc(s.name) + ', day ' + day + ': ' + (status || "unmarked") + (timeLabel ? ", " + esc(timeLabel) : "") + '">' + mark + '</button>' + (timeLabel ? '<span class="att-count">' + esc(timeLabel) + '</span>' : '') + '</td>';
+          }
+          const hours = trackedHours(s);
+          return '<tr><td><div class="person-cell">' + avatarMarkup(s.name) + '<div><strong>' + esc(s.name) + '</strong><span class="att-count">' + esc(s.role || "Staff") + '</span></div></div></td>' + cells + '<td><span class="att-count">' + p + 'P · ' + a + 'A · ' + h + '½</span></td><td>' + hours.toFixed(2) + 'h</td></tr>';
+        }).join("") || '<tr><td colspan="' + (count + 3) + '" class="empty">Add staff members to start tracking attendance.</td></tr>';
+      }
+      function renderPayroll() {
+        const total = totalPayroll();
+        document.getElementById("payrollTotal").textContent = money(total);
+        document.getElementById("payableCount").textContent = state.staff.length;
+        document.getElementById("payrollHours").textContent = teamHours() + "h";
+        document.getElementById("payrollMonthLabel").textContent = today.toLocaleString(currentLocale(), { month: "long", year: "numeric" });
+        document.getElementById("payrollTable").innerHTML = state.staff.map(s => {
+          const days = Object.keys(state.attendance).filter(k => k.startsWith(monthKey)).reduce((n, k) => {
+            const status = (state.attendance[k] || {})[s.id];
+            return n + (status === "P" ? 1 : status === "H" ? .5 : 0);
+          }, 0);
+          return '<tr><td><div class="person-cell">' + avatarMarkup(s.name) + '<div><strong>' + esc(s.name) + '</strong><div class="secondary" style="font-size:10px;margin-top:3px">' + esc(s.role || "Staff") + '</div></div></div></td><td style="text-transform:capitalize">' + esc(s.payType) + '</td><td>' + money(s.rate) + (s.payType === "hourly" ? "/hr" : s.payType === "daily" ? "/day" : "/mo") + '</td><td>' + (days || "—") + '</td><td>' + trackedHours(s) + 'h</td><td class="payroll-total">' + money(payrollFor(s)) + '</td></tr>';
+        }).join("") || '<tr><td colspan="6" class="empty">Add staff members to estimate payroll.</td></tr>';
+      }
+      function renderAll() {
+        const cafeName = state.cafe.name || "Daybreak Café";
+        document.title = cafeName + " — Café Operations";
+        document.getElementById("desktopCafeName").textContent = cafeName;
+        document.getElementById("mobileCafeName").textContent = cafeName;
+        const brandMark = state.cafe.logo ? '<img src="' + esc(state.cafe.logo) + '" alt="">' : "☕";
+        document.getElementById("desktopBrandMark").innerHTML = brandMark;
+        document.getElementById("mobileBrandMark").innerHTML = brandMark;
+        document.documentElement.dataset.theme = state.theme || "garden";
+        initializeTimeControls();
+        renderAvatar(); renderBranches(); renderOverview(); renderStaff(); renderAttendance(); renderPayroll();
+        document.getElementById("cafeName").value = state.cafe.name;
+        document.getElementById("cafePhone").value = state.cafe.phone;
+        document.getElementById("cafeEmail").value = state.cafe.email;
+        document.getElementById("taxAddress").value = state.cafe.address;
+        setTimeControl("cafeOpen", state.cafe.openTime, "07:00 AM");
+        setTimeControl("cafeClose", state.cafe.closeTime, "09:00 PM");
+        document.getElementById("locationCaption").textContent = state.cafe.location || "Tap the map or use your device location to set the café’s position.";
+        document.getElementById("cafeLogo").innerHTML = state.cafe.logo ? '<img src="' + esc(state.cafe.logo) + '" alt="Café logo">' : "☕";
+        document.getElementById("ownerName").value = state.owner.name;
+        document.getElementById("ownerPhone").value = state.owner.phone;
+        document.getElementById("ownerEmail").value = state.owner.email;
+        const languageLabels = { Hindi: "हिन्दी" };
+        const selectedLanguage = languageLabels[state.language] || state.language || "English";
+        ["languageSelect", "workspaceLanguageSelect", "mobileLanguageSelect"].forEach(id => {
+          document.getElementById(id).value = selectedLanguage;
+        });
+        document.getElementById("themeSelect").value = state.theme || "garden";
+        document.getElementById("todayText").textContent = today.toLocaleDateString(currentLocale(), { weekday: "short", month: "short", day: "numeric" });
+        document.getElementById("overviewDate").textContent = today.toLocaleDateString(currentLocale(), { month: "short", day: "numeric", year: "numeric" });
+        if (state.background) document.documentElement.style.setProperty("--canvas", "linear-gradient(var(--background-overlay),var(--background-overlay)), url('" + state.background + "') center / cover fixed");
+        else document.documentElement.style.removeProperty("--canvas");
+        updateStorageUi();
+        applyLanguage();
+      }
+      function navigate(page) {
+        document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + page));
+        document.querySelectorAll("[data-page]").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+        document.getElementById("crumbPage").textContent = page === "owner" ? "Owner profile" : page.charAt(0).toUpperCase() + page.slice(1);
+        if (page === "attendance") renderAttendance();
+        if (page === "settings") initializeLocationMap();
+        applyLanguage();
+      }
+      function updateLocation(latitude, longitude, zoom) {
+        state.cafe.location = latitude.toFixed(5) + ", " + longitude.toFixed(5);
+        saveState();
+        document.getElementById("locationCaption").textContent = state.cafe.location;
+        if (locationMap) {
+          const point = [latitude, longitude];
+          if (locationMarker) locationMarker.setLatLng(point);
+          else locationMarker = L.circleMarker(point, { radius: 8, color: "#fff", weight: 3, fillColor: "#39684f", fillOpacity: 1 }).addTo(locationMap);
+          if (zoom) locationMap.setView(point, zoom);
+        }
+      }
+      function initializeLocationMap() {
+        if (locationMap || !window.L) return;
+        const container = document.getElementById("locationMap");
+        const coordinates = state.cafe.location && state.cafe.location.split(",").map(Number);
+        const center = coordinates && coordinates.length === 2 && coordinates.every(Number.isFinite) ? coordinates : [20.5937, 78.9629];
+        locationMap = L.map(container).setView(center, 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(locationMap);
+        if (state.cafe.location) {
+          locationMarker = L.circleMarker(center, { radius: 8, color: "#fff", weight: 3, fillColor: "#39684f", fillOpacity: 1 }).addTo(locationMap);
+        }
+        locationMap.on("click", event => updateLocation(event.latlng.lat, event.latlng.lng));
+        setTimeout(() => locationMap.invalidateSize(), 0);
+      }
+      function updateCustomRoleVisibility() {
+        const isCustom = document.getElementById("staffRole").value === "other";
+        document.getElementById("customRoleField").hidden = !isCustom;
+      }
+      function openStaff(member) {
+        const form = document.getElementById("staffForm");
+        form.reset();
+        document.getElementById("staffId").value = member ? member.id : "";
+        document.getElementById("modalTitle").textContent = member ? "Edit staff member" : "Add staff member";
+        document.getElementById("staffName").value = member ? member.name : "";
+        document.getElementById("staffPhone").value = member ? member.phone : "";
+        const roleSelect = document.getElementById("staffRole");
+        const roleOptions = Array.from(roleSelect.options).map(option => option.value);
+        const roleIsPreset = member && roleOptions.includes(member.role);
+        roleSelect.value = member ? (roleIsPreset ? member.role : "other") : "";
+        document.getElementById("staffCustomRole").value = member && !roleIsPreset ? member.role : "";
+        updateCustomRoleVisibility();
+        document.getElementById("staffPayType").value = member ? member.payType : "monthly";
+        document.getElementById("staffRate").value = member ? member.rate : "";
+        document.getElementById("staffAccountNumber").value = member ? (member.accountNumber || member.bank || "") : "";
+        document.getElementById("staffHours").value = member ? member.hours : 0;
+        const statusControl = document.getElementById("staffStatus");
+        statusControl.value = member ? member.status : "off";
+        statusControl.disabled = !!member && biometricEnrollments.has(member.id);
+        document.getElementById("staffModal").classList.add("open");
+        document.getElementById("staffName").focus();
+      }
+      function closeStaff() { document.getElementById("staffModal").classList.remove("open"); }
+      function readImage(file, done) {
+        if (!file) return;
+        if (!file.type.startsWith("image/")) { notify("Please choose an image file.", true); return; }
+        const reader = new FileReader();
+        reader.onload = () => { done(reader.result); saveState(); renderAll(); notify("Image updated."); };
+        reader.onerror = () => notify("Could not read that image.", true);
+        reader.readAsDataURL(file);
+      }
+      function openQrModal() {
+        const modal = document.getElementById("qrModal");
+        const target = document.getElementById("mobileLink");
+        const display = document.getElementById("qrCanvas");
+        const status = document.getElementById("qrStatus");
+        const pageUrl = new URL(window.location.href);
+        pageUrl.search = "";
+        pageUrl.hash = "";
+        const url = pageUrl.href;
+        const localHost = /^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])$/i.test(window.location.hostname) || /\.localhost$/i.test(window.location.hostname);
+        const webAddress = (window.location.protocol === "https:" || window.location.protocol === "http:") && !localHost;
+        display.replaceChildren();
+        target.removeAttribute("href");
+        target.textContent = "";
+        document.getElementById("copyMobileLink").disabled = !webAddress;
+        if (!webAddress) {
+          status.textContent = window.location.protocol === "file:"
+            ? t("To create a phone QR, run python .\\mobile_preview_server.py and reopen the Wi-Fi address it prints. Keep both devices on the same Wi-Fi.")
+            : t("This address works only on this computer. Open the Wi-Fi address printed by mobile_preview_server.py to make a phone QR.");
+          modal.classList.add("open");
+          return;
+        }
+        target.href = url;
+        target.textContent = url;
+        status.textContent = t("Scan this code with your phone camera to open the website.");
+        if (window.QRCode) {
+          new QRCode(display, { text: url, width: 190, height: 190, colorDark: "#26332e", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          status.textContent = t("The QR generator did not load. You can copy the website link instead.");
+        }
+        modal.classList.add("open");
+      }
+
+      document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.page)));
+      document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.go)));
+      document.getElementById("topAvatar").addEventListener("click", () => navigate("owner"));
+      document.getElementById("qrButton").addEventListener("click", openQrModal);
+      document.getElementById("closeQr").addEventListener("click", () => document.getElementById("qrModal").classList.remove("open"));
+      document.getElementById("closeQrButton").addEventListener("click", () => document.getElementById("qrModal").classList.remove("open"));
+      document.getElementById("qrModal").addEventListener("click", event => { if (event.target.id === "qrModal") event.currentTarget.classList.remove("open"); });
+      document.getElementById("copyMobileLink").addEventListener("click", async () => {
+        const url = document.getElementById("mobileLink").href;
+        try {
+          await navigator.clipboard.writeText(url);
+          notify("Website link copied.");
+        } catch (error) {
+          const input = document.createElement("textarea");
+          input.value = url;
+          input.style.position = "fixed";
+          input.style.opacity = "0";
+          document.body.appendChild(input);
+          input.select();
+          const copied = document.execCommand("copy");
+          input.remove();
+          if (copied) notify("Website link copied.");
+          else notify("Could not copy the website link.", true);
+        }
+      });
+      document.getElementById("addStaffBtn").addEventListener("click", () => openStaff());
+      document.getElementById("staffRole").addEventListener("change", updateCustomRoleVisibility);
+      document.getElementById("closeModal").addEventListener("click", closeStaff);
+      document.getElementById("cancelStaff").addEventListener("click", closeStaff);
+      document.getElementById("staffModal").addEventListener("click", event => { if (event.target.id === "staffModal") closeStaff(); });
+      document.getElementById("staffForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const id = document.getElementById("staffId").value;
+        const old = state.staff.find(s => s.id === id);
+        const selectedStatus = document.getElementById("staffStatus").value;
+        const member = {
+          id: id || "s" + Date.now(),
+          name: document.getElementById("staffName").value.trim(),
+          phone: document.getElementById("staffPhone").value.trim(),
+          role: document.getElementById("staffRole").value === "other"
+            ? document.getElementById("staffCustomRole").value.trim()
+            : document.getElementById("staffRole").value,
+          payType: document.getElementById("staffPayType").value,
+          rate: Number(document.getElementById("staffRate").value),
+          accountNumber: (function () {
+            const account = document.getElementById("staffAccountNumber").value.trim();
+            return account ? "•••• " + account.replace(/[\s-]/g, "").slice(-4) : "";
+          })(),
+          hours: Number(document.getElementById("staffHours").value) || 0,
+          status: old ? old.status : "off",
+          since: old ? old.since : "",
+          shiftStartedAt: old ? old.shiftStartedAt : "",
+          lastShift: old ? old.lastShift : null
+        };
+        changeShiftStatus(member, selectedStatus);
+        if (id) state.staff = state.staff.map(s => s.id === id ? member : s); else state.staff.push(member);
+        saveState(); closeStaff(); renderAll(); notify(id ? "Staff profile updated." : "Staff member added.");
+      });
+      document.getElementById("staffFilter").addEventListener("change", renderStaff);
+      document.getElementById("authorizeBiometric").addEventListener("click", authorizeBiometricAdmin);
+      document.addEventListener("click", async event => {
+        const enroll = event.target.closest(".enroll-biometric");
+        if (enroll) {
+          const member = state.staff.find(s => s.id === enroll.dataset.id);
+          if (!member) return;
+          if (!biometricAdminToken) { notify("Authorize the biometric administrator first.", true); return; }
+          if (!biometricStatus.online) { notify("Fingerprint machine is offline. No enrollment was started.", true); return; }
+          enroll.disabled = true;
+          try {
+            await biometricRequest("/api/biometric/enroll", {
+              method: "POST",
+              adminToken: biometricAdminToken,
+              body: { staffId: member.id }
+            });
+            biometricEnrollments.add(member.id);
+            renderAll();
+            notify(member.name + " enrolled on the fingerprint machine.");
+          } catch (error) {
+            notify(error.message, true);
+            await updateBiometricStatus();
+          }
+          return;
+        }
+        const edit = event.target.closest(".edit-staff");
+        if (edit) { const member = state.staff.find(s => s.id === edit.dataset.id); if (member) openStaff(member); }
+        const remove = event.target.closest(".delete-staff");
+        if (remove) {
+          const member = state.staff.find(s => s.id === remove.dataset.id);
+          if (!member) return;
+          const enrolled = biometricEnrollments.has(member.id);
+          const deleteMessage = "Delete " + member.name + "? Local attendance marks will be removed." +
+            (enrolled ? " Device enrollment will be removed; biometric history is retained for audit." : "") +
+            " This cannot be undone.";
+          if (!window.confirm(deleteMessage)) return;
+          if (enrolled) {
+            if (!biometricAdminToken) { notify("Authorize the biometric administrator before deleting an enrolled staff member.", true); return; }
+            if (member.status === "on") { notify("Check out this staff member before removing their fingerprint enrollment.", true); return; }
+            try {
+              await biometricRequest("/api/biometric/unenroll", {
+                method: "POST",
+                adminToken: biometricAdminToken,
+                body: { staffId: member.id }
+              });
+              biometricEnrollments.delete(member.id);
+            } catch (error) {
+              notify("Could not remove the device enrollment. Staff profile was not deleted. " + error.message, true);
+              return;
+            }
+          }
+          state.staff = state.staff.filter(s => s.id !== member.id);
+          Object.keys(state.attendance).forEach(date => {
+            const records = state.attendance[date];
+            if (!records || typeof records !== "object") return;
+            delete records[member.id];
+            if (!Object.keys(records).length) delete state.attendance[date];
+          });
+          saveState(); renderAll(); notify("Staff member deleted.");
+          return;
+        }
+        const punch = event.target.closest(".punch-btn");
+        if (punch) {
+          const member = state.staff.find(s => s.id === punch.dataset.id);
+          if (!member) return;
+          if (biometricEnrollments.has(member.id)) { notify("Use the fingerprint machine to record this staff member’s shift.", true); return; }
+          const nextStatus = member.status === "on" ? "off" : "on";
+          changeShiftStatus(member, nextStatus);
+          if (nextStatus === "on") setAttendance(member.id, today, "P");
+          saveState(); renderAll();
+          notify(nextStatus === "on" ? member.name + " checked in." : member.name + " checked out. " + durationText(member.lastShift.hours) + " recorded.");
+        }
+      });
+      document.getElementById("attendanceMonth").addEventListener("change", async () => {
+        renderAttendance();
+        if (!biometricAdminToken) return;
+        try { await loadBiometricAdminData(); }
+        catch (error) { notify(error.message, true); }
+      });
+      document.getElementById("attendanceBody").addEventListener("click", event => {
+        const button = event.target.closest(".mark");
+        if (!button) return;
+        if (biometricRecords.some(record => record.staffId === button.dataset.staff && record.date === button.dataset.year + "-" + String(button.dataset.month).padStart(2, "0") + "-" + String(button.dataset.day).padStart(2, "0"))) {
+          notify("Biometric attendance must be corrected using the authorized correction form.", true);
+          return;
+        }
+        const date = new Date(Number(button.dataset.year), Number(button.dataset.month) - 1, Number(button.dataset.day));
+        const current = attendanceFor(button.dataset.staff, date);
+        const next = current === "" ? "P" : current === "P" ? "A" : current === "A" ? "H" : "";
+        setAttendance(button.dataset.staff, date, next); renderAll();
+      });
+      document.getElementById("todayAttendance").addEventListener("click", () => {
+        const manualStaff = state.staff.filter(member => !biometricEnrollments.has(member.id));
+        manualStaff.forEach(s => setAttendance(s.id, today, "P"));
+        renderAll();
+        notify(biometricEnrollments.size ? "Biometric staff records were not changed; use the audited correction form." : "Today’s attendance marked present for all staff.");
+      });
+      document.getElementById("attendanceCorrectionForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!biometricAdminToken) { notify("Authorize the biometric administrator before correcting attendance.", true); return; }
+        const checkInValue = document.getElementById("correctionCheckIn").value;
+        const checkOutValue = document.getElementById("correctionCheckOut").value;
+        try {
+          const result = await biometricRequest("/api/attendance/correction", {
+            method: "POST",
+            adminToken: biometricAdminToken,
+            body: {
+              staffId: document.getElementById("correctionStaff").value,
+              date: document.getElementById("correctionDate").value,
+              status: document.getElementById("correctionStatus").value,
+              checkIn: checkInValue ? new Date(checkInValue).toISOString() : "",
+              checkOut: checkOutValue ? new Date(checkOutValue).toISOString() : "",
+              reason: document.getElementById("correctionReason").value.trim()
+            }
+          });
+          document.getElementById("correctionReason").value = "";
+          await loadBiometricAdminData();
+          notify("Attendance corrected. Audit record #" + result.auditId + " saved.");
+        } catch (error) {
+          notify(error.message, true);
+        }
+      });
+      document.getElementById("ownerForm").addEventListener("submit", event => {
+        event.preventDefault();
+        state.owner.name = document.getElementById("ownerName").value.trim();
+        state.owner.phone = document.getElementById("ownerPhone").value.trim();
+        state.owner.email = document.getElementById("ownerEmail").value.trim();
+        saveState(); renderAll(); notify("Owner profile saved.");
+      });
+      document.getElementById("cafeForm").addEventListener("submit", event => {
+        event.preventDefault();
+        state.cafe.name = document.getElementById("cafeName").value.trim();
+        state.cafe.phone = document.getElementById("cafePhone").value.trim();
+        state.cafe.email = document.getElementById("cafeEmail").value.trim();
+        state.cafe.address = document.getElementById("taxAddress").value.trim();
+        state.cafe.openTime = getTimeControl("cafeOpen");
+        state.cafe.closeTime = getTimeControl("cafeClose");
+        saveState(); renderAll(); notify("Café details saved.");
+      });
+      document.getElementById("ownerPhoto").addEventListener("change", event => readImage(event.target.files[0], data => state.owner.photo = data));
+      document.getElementById("cafePhoto").addEventListener("change", event => readImage(event.target.files[0], data => state.cafe.logo = data));
+      document.getElementById("cafeActive").addEventListener("change", event => { state.cafe.active = event.target.checked; saveState(); renderBranches(); notify("Café status updated."); });
+      ["cafeSwitcher", "workspaceBranchSelect", "mobileBranchSelect"].forEach(id => {
+        document.getElementById(id).addEventListener("change", event => {
+          state.currentBranch = event.target.value;
+          saveState();
+          renderBranches();
+          notify("Workspace branch updated.");
+        });
+      });
+      document.getElementById("addBranchBtn").addEventListener("click", () => {
+        const input = document.getElementById("branchName"), name = input.value.trim();
+        if (!name) { notify("Enter a branch name first.", true); input.focus(); return; }
+        if (state.branches.some(b => b.name.toLowerCase() === name.toLowerCase())) { notify("That branch already exists.", true); return; }
+        state.branches.push({ name, active: true }); input.value = ""; saveState(); renderBranches(); notify("Branch added.");
+      });
+      document.getElementById("branchName").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); document.getElementById("addBranchBtn").click(); } });
+      document.getElementById("branchList").addEventListener("change", event => {
+        if (!event.target.classList.contains("branch-toggle")) return;
+        state.branches[Number(event.target.dataset.index)].active = event.target.checked;
+        saveState(); renderBranches(); notify("Branch status updated.");
+      });
+      document.getElementById("branchList").addEventListener("click", event => {
+        const remove = event.target.closest(".remove-branch");
+        if (remove) { state.branches.splice(Number(remove.dataset.index), 1); saveState(); renderBranches(); notify("Branch removed."); }
+      });
+      document.getElementById("locateBtn").addEventListener("click", () => {
+        initializeLocationMap();
+        if (!navigator.geolocation) { notify("Location is not available in this browser.", true); return; }
+        navigator.geolocation.getCurrentPosition(position => {
+          updateLocation(position.coords.latitude, position.coords.longitude, 15); notify("Café location updated.");
+        }, error => notify(error.code === 1 ? "Location permission was denied." : "Could not get your location.", true), { timeout: 10000 });
+      });
+      ["languageSelect", "workspaceLanguageSelect", "mobileLanguageSelect"].forEach(id => {
+        document.getElementById(id).addEventListener("change", event => {
+          const languageAliases = { "हिन्दी": "Hindi", Kannada: "ಕನ್ನಡ" };
+          state.language = languageAliases[event.target.value] || event.target.value;
+          saveState(); renderAll(); notify("Language preference saved.");
+        });
+      });
+      document.getElementById("themeSelect").addEventListener("change", event => {
+        state.theme = event.target.value;
+        saveState(); renderAll(); notify("Workspace design updated.");
+      });
+      document.getElementById("backgroundPhoto").addEventListener("change", event => readImage(event.target.files[0], data => state.background = data));
+      document.getElementById("resetBackground").addEventListener("click", () => { state.background = ""; saveState(); renderAll(); notify("Background reset."); });
+      document.getElementById("exportWorkspaceData").addEventListener("click", () => {
+        try {
+          const user = CafeStorage.getActiveUser();
+          const backup = CafeStorage.exportUserData();
+          const safeId = user.id.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "user";
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(new Blob([backup], { type: "application/json;charset=utf-8" }));
+          link.download = "daybreak-cafe-backup-" + safeId + "-" + new Date().toISOString().slice(0, 10) + ".json";
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          notify("Your account's workspace backup was exported. Keep the file private.");
+        } catch (error) {
+          notify(error.message, true);
+        }
+      });
+      document.getElementById("importWorkspaceData").addEventListener("change", async event => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+          const activeUser = CafeStorage.getActiveUser();
+          if (!activeUser) throw new Error("Sign in before importing a personal workspace backup.");
+          if (file.size > 20000000) throw new Error("Backup file is too large to import.");
+          const parsed = JSON.parse(await file.text());
+          CafeStorage.validateUserData(parsed, activeUser);
+          const normalized = normalizeWorkspaceBackup(parsed);
+          if (!window.confirm("Replace this account's café data with the selected backup? A safety copy of the current data will be made first.")) return;
+          const imported = await CafeStorage.importUserData(Object.assign({}, parsed, { data: normalized }));
+          state = loadState(imported.data);
+          saveState();
+          renderAll();
+          notify("This account's café workspace backup was imported.");
+          if (biometricAdminToken) updateBiometricStatus();
+        } catch (error) {
+          notify(error instanceof SyntaxError ? "Backup file is not valid JSON." : error.message, true);
+        }
+      });
+      document.getElementById("clearWorkspaceData").addEventListener("click", () => {
+        try {
+          if (!CafeStorage.getActiveUser()) throw new Error("Sign in before clearing personal workspace data.");
+          if (!window.confirm("Clear all café, branch, staff, and attendance data for this account? A safety copy will be saved first.")) return;
+          CafeStorage.clearCurrentUserData();
+          state = emptyWorkspaceState();
+          saveState();
+          renderAll();
+          notify("This account's workspace data was cleared.");
+        } catch (error) {
+          notify(error.message, true);
+        }
+      });
+      document.getElementById("migrateLegacyData").addEventListener("click", () => {
+        try {
+          const user = CafeStorage.getActiveUser();
+          if (!user) throw new Error("Sign in to choose which account owns the old browser data.");
+          if (!window.confirm("Copy the old shared browser data into " + user.email + "'s account? The old shared copy will be retained.")) return;
+          const legacy = CafeStorage.getLegacyData();
+          const imported = normalizeWorkspaceBackup({ app: "daybreak-cafe", schemaVersion: 1, state: legacy });
+          const claimed = CafeStorage.claimLegacyData(user, imported);
+          state = loadState(claimed.data);
+          saveState();
+          renderAll();
+          notify("The old browser data was copied to this account. Its original copy remains available.");
+        } catch (error) {
+          notify(error.message, true);
+        }
+      });
+      document.getElementById("exportPayroll").addEventListener("click", () => {
+        const rows = [["Staff member", "Role", "Pay type", "Rate", "Hours", "Estimated pay"]].concat(state.staff.map(s => [s.name, s.role, s.payType, s.rate, s.hours, payrollFor(s)]));
+        const csv = rows.map(row => row.map(value => '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        link.download = "daybreak-payroll-" + monthKey + ".csv"; link.click(); URL.revokeObjectURL(link.href);
+        notify("Payroll summary exported.");
+      });
+      function selectAuthMode(mode) {
+        const signup = mode === "signup";
+        document.getElementById("workspaceSignupForm").hidden = !signup;
+        document.getElementById("workspaceLoginForm").hidden = signup;
+        document.getElementById("workspaceGateTitle").textContent = signup ? "Create your café account" : "Sign in to your café account";
+        document.getElementById("showSignup").classList.toggle("active", signup);
+        document.getElementById("showSignup").setAttribute("aria-selected", String(signup));
+        document.getElementById("showLogin").classList.toggle("active", !signup);
+        document.getElementById("showLogin").setAttribute("aria-selected", String(!signup));
+        document.getElementById("workspaceGateStatus").textContent = "";
+      }
+      async function completeAccountLogin() {
+        await connectWorkspace();
+      }
+      document.getElementById("showSignup").addEventListener("click", () => selectAuthMode("signup"));
+      document.getElementById("showLogin").addEventListener("click", () => selectAuthMode("login"));
+      document.getElementById("workspaceSignupForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = document.getElementById("workspaceSignupButton");
+        const status = document.getElementById("workspaceGateStatus");
+        button.disabled = true;
+        status.textContent = "Creating your account…";
+        try {
+          await workspaceRequest("/api/auth/signup", {
+            method: "POST",
+            body: {
+              name: document.getElementById("signupName").value.trim(),
+              cafeName: document.getElementById("signupCafeName").value.trim(),
+              email: document.getElementById("signupEmail").value.trim(),
+              password: document.getElementById("signupPassword").value
+            }
+          });
+          await completeAccountLogin();
+          status.textContent = "";
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      document.getElementById("workspaceLoginForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = document.getElementById("workspaceLoginButton");
+        const status = document.getElementById("workspaceGateStatus");
+        button.disabled = true;
+        status.textContent = "Signing in…";
+        try {
+          await workspaceRequest("/api/auth/login", {
+            method: "POST",
+            body: {
+              email: document.getElementById("loginEmail").value.trim(),
+              password: document.getElementById("loginPassword").value
+            }
+          });
+          await completeAccountLogin();
+          status.textContent = "";
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      document.getElementById("workspaceLogout").addEventListener("click", async () => {
+        if (backendSaving || backendPendingSnapshot || backendSaveTimer) {
+          notify("Wait for your workspace changes to finish saving before signing out.", true);
+          return;
+        }
+        try {
+          await workspaceRequest("/api/auth/logout", { method: "POST" });
+          backendReady = false;
+          backendRevision = 0;
+          selectAuthMode("login");
+          showWorkspaceGate("You have signed out.");
+        } catch (error) {
+          notify(error.message, true);
+        }
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          closeStaff();
+          document.getElementById("qrModal").classList.remove("open");
+        }
+      });
+      if (backendEnabled) {
+        selectAuthMode("signup");
+        showWorkspaceGate();
+        connectWorkspace().catch(error => {
+          if (error.status === 404) {
+            enterPreviewMode();
+          } else {
+            showWorkspaceGate(error.status === 401 ? "" : error.message);
+          }
+        });
+      } else {
+        renderAll();
+        updateBiometricStatus();
+      }
+      window.setInterval(updateBiometricStatus, 15000);
+      window.setInterval(updateShiftClocks, 30000);
+      if (backendEnabled) window.setInterval(refreshWorkspaceFromServer, 3000);
+    })();
+  </script>
+</body>
+</html>
